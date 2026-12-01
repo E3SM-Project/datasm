@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>review_dsm_generate</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="review-dsm_generate_cmip6.py-and-local-dependencies">Review:
+<code>dsm_generate_CMIP6.py</code> and local dependencies</h1>
+<p>Scope: <code>datasm/scripts/dsm_generate_CMIP6.py</code> (987 lines),
+the parts of <code>datasm/util.py</code> it imports
+(<code>get_dsm_paths</code>, <code>dsid_to_dict</code>,
+<code>parent_native_dsid</code>, <code>latest_data_vdir</code>,
+<code>ensure_status_file_for_dsid</code>, <code>slurm_dirs_prep</code>,
+<code>slurm_srun_manager</code>, <code>get_srun_status</code>,
+<code>force_srun_scancel</code>, logging and file helpers), and the
+shell/Python helpers it invokes (<code>tools/metadata_version.py</code>,
+<code>tools/produce_dsid_run_record.sh</code>). The review is static;
+nothing was executed.</p>
+<h2 id="what-it-does-as-read">1. What it does (as read)</h2>
+<ol type="1">
+<li><code>main()</code> parses args, creates
+<code>&lt;workspace&gt;/{info_yaml,dsmgen_logs}</code>, reads a list of
+CMIP6 dataset IDs.</li>
+<li><code>process_dsids()</code>, per dsid:
+<ul>
+<li>derives freq/realm/var-type, the parent native dsid, native source
+dir, caseid and year range (from <code>dataset_spec.yaml</code>);</li>
+<li>runs <code>e3sm_to_cmip --info</code> to learn the native E3SM
+variables;</li>
+<li>finds regrid map/mask/restart/namefile; rebuilds
+<code>&lt;ws&gt;/&lt;caseid&gt;/{native_data,native_out,rgr,rgr_vert,product,...}</code>;</li>
+<li>copies the CMIP6 metadata JSON and stamps today’s version via
+<code>metadata_version.py</code>;</li>
+<li><strong>writes a standalone per-dataset script</strong>
+(<code>&lt;caseid&gt;/scripts/&lt;dsid&gt;-gen_CMIP6.py</code>)
+assembled from f-string fragments <code>DynaCode_1..6</code>, runs it
+(unless <code>--dryrun</code>), runs the run-reporter, and in WORK mode
+moves <code>*.nc</code> products into the staging warehouse.</li>
+</ul></li>
+<li>The generated script splits data into per-decade segment dirs
+(<code>slurm_dirs_prep</code>), launches each segment under
+<code>srun</code> (<code>slurm_srun_manager</code>) for NCO
+(<code>ncclimo</code>/<code>ncremap</code>, then <code>ncks</code>
+vertical regrid for 3-D atm) and then <code>e3sm_to_cmip</code>, polling
+<code>sacct</code> and cancelling hung jobs, and appends status lines to
+the dataset status file.</li>
+</ol>
+<p>The design matches the overview: per-variable regenerable scripts,
+decadal parallelism, hang management.</p>
+<h2 id="defects-ordered-by-severity">2. Defects (ordered by
+severity)</h2>
+<h3 id="high">High</h3>
+<ol type="1">
+<li><strong>Hang / deadlock risk in <code>slurm_srun_manager</code>
+(util.py).</strong> <code>srun</code> is started with
+<code>stdout=PIPE, stderr=PIPE</code> and the pipes are never read. A
+chatty <code>ncclimo</code>/<code>e3sm_to_cmip</code> (especially
+<code>--debug</code> on MPAS) can fill the 64 KB pipe buffer and block
+forever; the job then looks “RUNNING” until the absolute timeout cancels
+it. Redirect to per-segment log files (or <code>DEVNULL</code>) instead.
+Output is also lost, which hinders diagnosis.</li>
+<li><strong>Possible infinite polling loop.</strong> If
+<code>sacct</code> returns nothing/fails for a job,
+<code>get_srun_status</code> returns False (or raises
+<code>IndexError</code> on empty stdout, because
+<code>splitlines()[-1]</code> is evaluated before the emptiness check).
+The manager counts these as <code>stat_fail</code>, and
+<code>if not (running or pending or stat_fail)</code> never exits while
+any job stays unqueryable. Add a retry cap/timeout and fix the
+empty-output check.</li>
+<li><strong><code>sacct --name=</code> is ambiguous.</strong> It returns
+all jobs with that name (including earlier runs and job steps such as
+<code>.batch</code>/<code>.0</code>); the code takes the <em>last
+line</em>. Re-runs of the same caseid/var/segment can therefore report a
+stale state or a step’s state. Filter by the job id of the launched
+<code>srun</code> (e.g. <code>--starttime</code>, <code>-X</code>, or
+capture the id from <code>SLURM_JOB_ID</code>/<code>squeue</code>) and
+use <code>-X</code> to exclude steps.</li>
+<li><strong><code>slurm_dirs_prep</code> PER_FILES fragility
+(util.py).</strong>
+<ul>
+<li><code>yearlist[1]</code> raises <code>IndexError</code> when only
+one regridded file exists (e.g. TEST mode, single-variable, 1
+year).</li>
+<li><code>re.search(r'\d{4}', afile)</code> matches the <em>first</em>
+4-digit run in the name; caseids such as <code>20221125.v2.LR...</code>
+or any date prefix yield the wrong “year”, merging all files into one
+segment.</li>
+<li><code>opt_ypd = yearlist[1]-yearlist[0]</code> is 0 when two files
+share a year (several variables), giving a nonsense <code>final</code>.
+It is unused for e2c today, but misleading.</li>
+<li>It <em>moves</em> (not links) files out of <code>rgr_dir</code>; a
+failed run cannot be re-run from <code>rgr</code> without re-running
+NCO.</li>
+</ul></li>
+<li><strong><code>extpath</code> can be undefined or stale in generated
+NCO loop.</strong> <code>extpath</code> is only assigned
+<code>if 'extpath' in segspec</code>; otherwise the f-string uses
+<code>extpath</code> from a previous iteration or raises
+<code>NameError</code>. (<code>extpath</code> is only provided when
+<code>extdir</code> is an existing dir; true today, but brittle.)</li>
+<li><strong>Wrong/duplicated <code>--clm_md=hfs</code>
+handling.</strong> For <code>atm_day</code>/<code>atm_3hr</code> the
+generator does <code>cmdflags.extend(["--clm_md=hfs"])</code>
+<em>before</em> serializing <code>cmdflags = {cmdflags}</code> into the
+script, and the generated script extends it again, so the flag appears
+twice. Harmless today but evidence of duplicated logic.</li>
+<li><strong>Dead code at end of generated script.</strong>
+<code>DynaCode_5</code> ends with <code>sys.exit(0)</code>, so
+<code>DynaCode_6</code> is unreachable. Duplicate success markers
+(<code>E2C:Pass</code>) are written once only, but the intent is
+unclear. Remove one.</li>
+<li><strong>Missing import:</strong> the local <code>def tss()</code> in
+<code>dsm_generate_CMIP6.py</code> calls <code>datetime</code>, which is
+never imported. It shadows the working <code>datasm.util.tss</code>. Not
+called today, but any use raises <code>NameError</code>. Delete the
+local copy.</li>
+</ol>
+<h3 id="medium">Medium</h3>
+<ol start="9" type="1">
+<li><strong><code>--runmode</code> is not validated.</strong> Anything
+other than <code>TEST</code>/<code>WORK</code> (e.g. <code>work</code>)
+silently runs the full year range with <code>ypf=1</code>, no status
+file, no product move. Use <code>choices=["TEST","WORK"]</code>.</li>
+<li><strong>TEST mode leaves stale products.</strong>
+<code>result_dir</code> is only wiped in WORK mode, so successive TEST
+runs accumulate output (and the reporter lists it).
+<code>native_data</code> links are rebuilt, but <code>product</code> is
+not.</li>
+<li><strong>Unchecked prerequisites crash instead of skipping.</strong>
+<code>latest_data_vdir()</code> returns the string <code>"NONE"</code>;
+<code>get_caseid("NONE")</code> then calls
+<code>get_first_nc_file</code> (returns <code>None</code> if no
+<code>*.nc</code>) and <code>os.path.basename(None)</code> raises
+<code>TypeError</code>, aborting the whole list rather than skipping the
+dsid. <code>get_sim_years</code> raises <code>KeyError</code> for
+unknown experiments. Same for <code>get_namefile/get_restfile</code>,
+which rely on <code>os.path.exists("NONE")</code> being false in the
+cwd. Wrap per-dsid work in <code>try/except</code> and
+<code>continue</code> with a logged error.</li>
+<li><strong>Status-file inconsistencies.</strong>
+<ul>
+<li>Component names vary: <code>DSM_Generate_CMIP6</code> vs
+<code>GenerateCMIP6</code> (subprocess failure line).</li>
+<li>On empty product output the parent writes only
+<code>COMM:...:Fail</code>; the child had already written
+<code>STAT:...:Pass</code>, so the final status remains “Pass” for a
+dataset with no products.</li>
+<li>Failures before script launch (<code>continue</code> paths) leave no
+status record in WORK mode.</li>
+<li><code>ensure_status_file_for_dsid</code> leaves <code>sf_root</code>
+undefined for non-<code>CMIP6</code> projects
+(<code>UnboundLocalError</code>).</li>
+</ul></li>
+<li><strong>Segment-failure semantics.</strong>
+<code>failed = len(records) - hist_completed</code> counts
+CANCELLED/unknown as failures (good), but a job whose <code>sacct</code>
+record never appears at launch is <code>continue</code>d with status
+<code>UNKNOWN</code> and later hits the polling issue in #2. Also the
+“relative-timeout” cancel (&gt;5× mean) needs
+<code>hist_completed &gt; 2</code>, so a systematically hung first batch
+is only caught by the absolute limit (2–3 h non-ocean default; 7 h
+mpaso; 10 h zhalfo).</li>
+<li><strong><code>linex()</code> uses substring matching</strong> for
+<code>derivatives.conf</code> (<code>keyv in aline</code>) and for
+<code>E3SM Variables</code>. A key such as
+<code>ocean,E3SM,LR,REGRID</code> could match unintended longer entries;
+the first match wins silently. Also returns <code>""</code> for both
+“not found” and “empty”, and <code>split(delim)[pos]</code> raises
+<code>IndexError</code> on short lines.</li>
+<li><strong><code>parent_native_dsid</code> limitations.</strong> For
+<code>hist-bgc</code>/<code>historical</code>/<code>ssp585*</code> under
+model <code>1_1*</code> any other experiment leaves
+<code>experiment</code> unbound (<code>UnboundLocalError</code>); only
+<code>E3SM-Project</code>/<code>UCSB</code> institutions are handled;
+unsupported tables return <code>"NONE"</code>, which the caller does not
+check before use.</li>
+<li><strong>Year-count log is wrong</strong> for non-monthly or fx data:
+<code>in_count/12</code> assumes 12 files per year (also true only for
+monthly native files). Cosmetic but misleading for
+<code>day</code>/<code>3hr</code>/<code>fx</code>.</li>
+<li><strong>Quoting bug in <code>cmd_1b</code></strong> (generator
+copy): <code>f"""{rgr_dir_vert}/f"{{afile}}" """</code> embeds literal
+quotes and a stray <code>f</code>. It is only logged, but it is
+incorrect; the generated script has the correct version.</li>
+</ol>
+<h3 id="low-maintainability">Low / maintainability</h3>
+<ol start="18" type="1">
+<li><strong>Duplicated command construction.</strong>
+<code>cmd_1/cmd_1b/cmd_2</code> are built in the generator purely for
+logging, while the real commands are rebuilt inside the generated text.
+They have already drifted (<code>--debug</code>, <code>--realm</code>,
+segments). Build once and serialize, or log the generated ones.</li>
+<li><strong>Code-in-string generation</strong> (f-strings with doubled
+braces) is hard to review/test. Prefer a single template file
+(<code>string.Template</code>/Jinja) or a real module with a CLI that
+takes parameters (JSON) so the generated script is a thin invocation.
+The imports in the template include several unused names
+(<code>tss</code>, <code>fnmatch</code>, <code>shutil</code>,
+etc.).</li>
+<li><strong>Side effects at import time:</strong>
+<code>get_dsm_paths()</code> (requires <code>DSM_GETPATH</code>, shells
+out), <code>os.makedirs("RUN_REPORTS")</code> in the cwd, module-global
+mutable state (<code>gv_*</code>, <code>global</code> in
+<code>main</code>). Prevents unit testing/importing.</li>
+<li><strong>Help text mismatch:</strong> <code>helptext</code> documents
+<code>dsmgen_cmip &lt;runmode&gt; &lt;file&gt; [--dryrun] [spec]</code>,
+but the CLI requires <code>-w</code>, <code>-i</code>,
+<code>--runmode</code>; <code>--dryrun</code> is placed in the
+“required” group (it is optional); <code>--ds_spec</code> optional
+OK.</li>
+<li><strong>Unused/odd items:</strong> <code>gv_workdir</code>,
+<code>table_freq</code> entries for 6hr/1hr that have no var-type
+mapping, <code>suggested_ypf</code> returns 10 on both branches
+(commented-out 50), <code>ts2</code> assigned but unused, unused imports
+(<code>glob</code> is used; <code>shutil</code>, <code>sleep</code>
+fine; <code>fnmatch</code> used) and many <code>DEBUG</code> log lines
+at INFO level. <code>log_message</code> writes to file only (console
+output commented out); invalid levels <code>print</code> an error.</li>
+<li><strong>Hard-coded shell tools:</strong>
+<code>subprocess.run(["python", ...])</code> uses whichever
+<code>python</code> is first on PATH rather than
+<code>sys.executable</code>; the metadata script and the generated
+script may run in a different environment than the parent.</li>
+<li><strong>Report invocation ignores result:</strong>
+<code>produce_dsid_run_record.sh</code> exit code and output are not
+checked; the fixed <code>sleep(5)</code> is unexplained. The script also
+relies on other <code>$DSM_GETPATH</code> helpers
+(<code>parent_native_dsid.sh</code>,
+<code>first_file_for_latest_by_dsid.sh</code>) and <code>case_id</code>
+derivation that can differ from <code>get_caseid()</code>.</li>
+<li><strong>Concurrency/safety:</strong> several dsids with the same
+caseid reuse and <code>delete_dir</code> the same
+<code>&lt;caseid&gt;/native_data</code>, <code>rgr</code>, etc. Running
+two variables of one case in the same workspace concurrently will
+clobber each other. Note that <code>product</code> is only per-caseid
+too. Either namespace by dsid/var or document “one at a time per
+workspace”.</li>
+<li><strong>Environment-dependent hard-coding:</strong>
+<code>ncks --rgr</code> with <code>vrt_remap_plev19.nc</code>,
+<code>maxw</code> special cases (<code>mpaso</code>,
+<code>zhalfo</code>), and the <code>CV*</code> variable lists are code
+constants; consider moving to the resource config.</li>
+<li><strong>Minor <code>util.py</code> notes:</strong>
+<code>force_symlink</code> only unlinks existing <em>symlinks</em> (a
+regular file/dir at the name raises <code>FileExistsError</code>); a
+broken-race <code>islink</code> check could use <code>try/except</code>.
+<code>load_file_lines</code> takes the last non-empty split element of
+each line (comments/blank handling is implicit).
+<code>slurm_dirs_prep</code> deletes every subdirectory of
+<code>parent</code> without safeguards (an incorrect <code>parent</code>
+argument is destructive). <code>get_dsm_paths</code> splits on
+<code>:</code> and fails on paths containing a colon.</li>
+</ol>
+<h2 id="positive-observations">3. Positive observations</h2>
+<ul>
+<li>Clear separation: generator vs. independently re-runnable
+per-dataset script; logs and per-case dirs are retained.</li>
+<li>Decadal segmentation with srun plus an elapsed-time-based cancel
+policy is a sensible answer to real hangs.</li>
+<li>TEST mode (first year only, no status updates, no product move) is a
+useful safety net.</li>
+<li>MPAS inputs (restart, namefile, region mask) are linked into every
+segment, which <code>e3sm_to_cmip</code> requires.</li>
+<li>Status file entries are appended
+(<code>COMM:</code>/<code>STAT:</code>) with UTC timestamps, giving an
+audit trail.</li>
+</ul>
+<h2 id="recommended-priorities">4. Recommended priorities</h2>
+<ol type="1">
+<li>Fix pipe handling and <code>sacct</code> job
+identification/termination in <code>slurm_srun_manager</code> /
+<code>get_srun_status</code> (#1–3).</li>
+<li>Harden <code>slurm_dirs_prep</code> PER_FILES (year parsing, single
+file, link vs move) (#4).</li>
+<li>Validate <code>--runmode</code>; skip (not crash) on missing native
+data/spec/restart; define <code>extpath</code> safely (#5, #9,
+#11).</li>
+<li>Make status-file reporting consistent and reflect product-empty
+failures (#12).</li>
+<li>Remove dead/duplicated code (local <code>tss</code>,
+<code>DynaCode_6</code>, generator-side <code>cmd_*</code>) and consider
+templating (#7, #8, #18, #19).</li>
+<li>Add unit tests for the pure functions (<code>var_type_code</code>,
+<code>table_*</code>, <code>parent_native_dsid</code>,
+<code>slurm_dirs_prep</code>) once import-time side effects are removed
+(#20).</li>
+</ol>
+</body>
+</html>

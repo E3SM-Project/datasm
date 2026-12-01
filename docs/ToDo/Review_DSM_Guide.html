@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Guide_Review</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="review-managing_e3sm_data_publication_v0.5.md">Review:
+Managing_E3SM_Data_Publication_v0.5.md</h1>
+<p>Scope: document-only review. References to repo files, scripts and
+paths were not verified against the repository.</p>
+<h2 id="summary">Summary</h2>
+<p>The guide is a strong operational handbook. It explains the domain,
+the DSM root-path system, the configuration resources (dataset_spec,
+Archive_Map, NERSC locator, derivatives.conf, metadata), the production
+run flow, and relocation. The CMIP production section is the most
+complete and practical. The publication section is the weakest: it is
+where the guide’s own placeholders are. Several naming and path
+inconsistencies would mislead a new reader following commands
+literally.</p>
+<h2 id="strengths">Strengths</h2>
+<ul>
+<li>Clear motivation: native vs. CMIP data, N-to-1 parent/child dataset
+relationship.</li>
+<li>The “Magical Dataset ID” section is a useful organizing concept,
+with good examples.</li>
+<li>The LOCK directory, hung-decade handling (5x average), monitoring
+and cleanup are practical and specific.</li>
+<li>Candid “IMPORTANT” notes on known design limits (synchronous
+fetch/extract/generate).</li>
+<li>The publication caveat (a successful publish does not prove files
+are downloadable) is valuable.</li>
+<li>The relocation/migration appendix is thorough.</li>
+</ul>
+<h2 id="incomplete-content-highest-priority">Incomplete content (highest
+priority)</h2>
+<ol type="1">
+<li>“Metadata Content and Format” is a literal “MUST EXPAND” placeholder
+(branch_time_in_parent, parent/child relationships).</li>
+<li>“Dataset Transfers to ESGF Datanode” is a placeholder (“Must
+describe details of Globus transfers…”).</li>
+<li>“Conducting publication” has no script names, and “Need to describe
+how to process publication logfile for errors” is open. Mapfile
+generation also says only “the appropriate script” (the tools appendix
+lists <code>create_checksum_manifest_for_dsid.sh</code>,
+<code>dsm_generate_checksum_manifest.py</code>; the publication script
+is never named).</li>
+<li>The Appendix: DSM Tools is flagged as needing “serious update”, and
+the unpublish tool is noted as untested post-ESGF federation.</li>
+<li>The CMIP6-E3SM-Ext symlink approach is described with “(via
+symlink?)” and then as already done. State the final procedure
+definitively.</li>
+<li>The tools appendix has no entries for publication/transfer scripts
+(globus, esgpublish wrappers), <code>zquickcheck.sh</code>,
+<code>run_dsm_manager*.sh</code>, <code>Local_Deployment*.sh</code>,
+<code>parent_native_dsid</code> alias.</li>
+</ol>
+<h2 id="inconsistencies-and-likely-errors">Inconsistencies and likely
+errors</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Issue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Env file</td>
+<td><code>conda-env/prod.yml</code> (early sections) vs
+<code>prod.yaml</code> (generate tool, migration appendix)</td>
+</tr>
+<tr>
+<td>Tool names</td>
+<td><code>list_cmip</code> / <code>list_cmip_dsids</code> /
+<code>list_cmip6_dsids.py</code>; <code>dsm_generate_CMIP.py</code> vs
+<code>dsm_generate_CMIP6.py</code>;
+<code>dsm_manage_CMIP6_production.py</code> vs “dsm_manage_CMIP”</td>
+</tr>
+<tr>
+<td><code>parent</code></td>
+<td>Example uses <code>parent &lt;dsid&gt;</code>, with the alias not
+defined; elsewhere <code>parent_native_dsid(.sh)</code></td>
+</tr>
+<tr>
+<td>Aliases (.bashrc)</td>
+<td><code>alias list_e3sm="python/p/user_pub/..."</code> is missing a
+space after <code>python</code>; <code>is ~/.tools</code> should be
+<code>ls</code>; <code>~./tools/</code> should be
+<code>~/.tools/</code></td>
+</tr>
+<tr>
+<td>Config file names</td>
+<td><code>Standard_Dataset_Extraction_Patterns</code> vs
+<code>Standard_Datatype_Extraction_Patterns</code>;
+<code>NERSC_Archive_Map</code> vs <code>NERSC_Archive_Locator</code>
+(text, tools appendix); <code>Archive_Locator</code> in
+<code>archive_path_mapper</code></td>
+</tr>
+<tr>
+<td>Root-paths script</td>
+<td><code>.dsm_get_root_path.sh</code> vs
+<code>.dsm_get_root_paths.sh</code> vs
+<code>.dsm_get_root_Paths.sh</code>; <code>[STAGING]</code> vs
+<code>[DSM_STAGING]</code></td>
+</tr>
+<tr>
+<td>Paths</td>
+<td>Chrysalis (<code>/lcrc/...</code>) paths and legacy
+<code>/p/user_pub/e3sm/staging</code> paths are mixed. Mark the latter
+as legacy or LLNL, or update</td>
+</tr>
+<tr>
+<td><code>[ARCHIVE_DATA]</code></td>
+<td>Used in the Archive_Map description but not defined in the
+root-paths listing (<code>ARCHIVE_STORAGE</code> is)</td>
+</tr>
+<tr>
+<td><code>RUN_REPORTS</code> vs <code>RUN_RECORDS</code></td>
+<td>Both used for the same artifact (cleanup tar example also uses
+<code>Run_Reports/</code>)</td>
+</tr>
+<tr>
+<td>Layout tree</td>
+<td><code>caselogs/</code> is shown at the wrong indentation (appears as
+sibling of <code>&lt;case_id&gt;/</code> but its contents are listed
+under it)</td>
+</tr>
+<tr>
+<td>tar extract example</td>
+<td><code>tar xvf &lt;tar_path_for_dataset_id&gt; Run_Reports/v3_LR_historical.tar</code>
+has arguments reversed (archive first, then member path)</td>
+</tr>
+<tr>
+<td>Dataset_spec example</td>
+<td><code>import datasm.util</code> then calls
+<code>get_dsm_paths()</code> unqualified; use
+<code>from datasm.util import get_dsm_paths</code></td>
+</tr>
+<tr>
+<td><code>conda create env</code></td>
+<td>In generate tool note: should be <code>conda env create</code></td>
+</tr>
+<tr>
+<td>Dataset ID</td>
+<td>Closing parenthesis typos: <code>&lt;variable)</code> in
+CMIP6-E3SM-Ext paths and dsid pattern</td>
+</tr>
+<tr>
+<td>Counts</td>
+<td>“17 unique resolution specifications” and “about 60 to 12”
+reduction; 5200+ lines, 80+ branches. Time-sensitive numbers will
+age</td>
+</tr>
+<tr>
+<td>Dates in docs</td>
+<td>Title says “April 2026”; the example version <code>v20251204</code>
+and “federalized circa Jan 2026” are fine, but add a
+version/changelog</td>
+</tr>
+</tbody>
+</table>
+<h2 id="typos">Typos</h2>
+<p>“Noreven/Noreover” (Moreover), “essense”, “condicting”, “DatsSM”,
+“fromn”, “wich”, “dataset_spec.yam”, “POSIC tar”, “whan”, “relevent”,
+“this have been”, “Earth Systems Grid Federation” (Earth System Grid
+Federation), “updated.o” (stray “o”), “fore a version” (force), “reams”
+(realms), “eam.h4 … hr_snap” mapping, “is moved to
+i<code>[STAGING_DATA]</code>”, “sources/tools” typos in Step headings,
+“Relocation_Deployment.sh” path <code>RELOC/STAGING/...</code> vs
+<code>RELOC/DSM_STAGING/...</code>.</p>
+<h2 id="security-and-hygiene">Security and hygiene</h2>
+<ul>
+<li>The ESGF config appendix includes the Globus UUID, index UUID and a
+pid_creds user/vhost (password redacted). Confirm these identifiers are
+intended to be public, and keep the redaction.</li>
+<li><code>kill -9</code> is recommended for screen cleanup; prefer plain
+<code>kill</code> first.</li>
+<li>Recommends <code>pip install .</code> into base-derived environments
+while advising against base modification; clarify that
+<code>conda env create</code> produces an isolated env.</li>
+</ul>
+<h2 id="structure-and-usability-suggestions">Structure and usability
+suggestions</h2>
+<ol type="1">
+<li>Add a short “Quick start / Routine run” checklist (new wave: update
+dataset_spec → Archive_Map → NERSC locator → derivatives.conf → metadata
+→ generate → verify → publish).</li>
+<li>Add a glossary (native, CMIP, warehouse, mapfile, wave, case_id,
+dsid, h-codes) and an ESGF/Globus/HPSS acronym list.</li>
+<li>Add a table of contents and consistent heading levels (mixed
+<code>#</code>/<code>##</code> for peers, e.g. “ABOUT DATASM” under
+“Github Repositories”).</li>
+<li>The Archive_Map h-code procedure (“I will deduce:”) reads as an
+author note; convert to a table and mark h5 <code>mon_cosp ?</code> as
+resolved or unresolved. The guide mixes “you”, “I”, and “one”.</li>
+<li>Add troubleshooting (common failures: slurm I/O, hung decades,
+missing native data, Globus failures) and recovery steps.</li>
+<li>Add a version/changelog and ownership/contact section, given the
+handover purpose.</li>
+<li>Pandoc-style image attributes (<code>{width=...}</code>) and
+<code>\"</code> escapes are conversion artifacts. Clean them for GitHub
+rendering.</li>
+<li>Convert the real CLI examples to consistent fenced blocks; many
+commands are inline code with leading spaces.</li>
+</ol>
+<h2 id="recommended-next-steps">Recommended next steps</h2>
+<ol type="1">
+<li>Fill the three publication placeholders and the metadata
+section.</li>
+<li>Run a consistency pass on names and paths (table above).</li>
+<li>Fix the code and command errors (tar example, aliases, import).</li>
+<li>Verify each script and path named exists in the repo and is in
+<code>tools/MANIFEST</code>.</li>
+<li>Spell-check and add a changelog.</li>
+</ol>
+</body>
+</html>
