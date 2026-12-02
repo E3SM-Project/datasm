@@ -28,18 +28,18 @@ The guide is a strong operational handbook. It explains the domain, the DSM root
 
 | Topic | Issue |
 |---|---|
-| Env file | `conda-env/prod.yml` (early sections) vs `prod.yaml` (generate tool, migration appendix) |
+| Env file | DONE `conda-env/prod.yml` (early sections) vs `prod.yaml` (generate tool, migration appendix) |
 | Tool names | `list_cmip` / `list_cmip_dsids` / `list_cmip6_dsids.py`; `dsm_generate_CMIP.py` vs `dsm_generate_CMIP6.py`; `dsm_manage_CMIP6_production.py` vs "dsm_manage_CMIP" |
 | `parent` | Example uses `parent <dsid>`, with the alias not defined; elsewhere `parent_native_dsid(.sh)` |
-| Aliases (.bashrc) | `alias list_e3sm="python/p/user_pub/..."` is missing a space after `python`; `is ~/.tools` should be `ls`; `~./tools/` should be `~/.tools/` |
-| Config file names | `Standard_Dataset_Extraction_Patterns` vs `Standard_Datatype_Extraction_Patterns`; `NERSC_Archive_Map` vs `NERSC_Archive_Locator` (text, tools appendix); `Archive_Locator` in `archive_path_mapper` |
-| Root-paths script | `.dsm_get_root_path.sh` vs `.dsm_get_root_paths.sh` vs `.dsm_get_root_Paths.sh`; `[STAGING]` vs `[DSM_STAGING]` |
+| Aliases (.bashrc) | DONE `alias list_e3sm="python/p/user_pub/..."` is missing a space after `python`; `is ~/.tools` should be `ls`; `~./tools/` should be `~/.tools/` |
+| Config file names | DONE `Standard_Dataset_Extraction_Patterns` vs `Standard_Datatype_Extraction_Patterns`; `NERSC_Archive_Map` vs `NERSC_Archive_Locator` (text, tools appendix); `Archive_Locator` in `archive_path_mapper` |
+| Root-paths script | DONE `.dsm_get_root_path.sh` vs `.dsm_get_root_paths.sh` vs `.dsm_get_root_Paths.sh`; `[STAGING]` vs `[DSM_STAGING]` |
 | Paths | Chrysalis (`/lcrc/...`) paths and legacy `/p/user_pub/e3sm/staging` paths are mixed. Mark the latter as legacy or LLNL, or update |
-| `[ARCHIVE_DATA]` | Used in the Archive_Map description but not defined in the root-paths listing (`ARCHIVE_STORAGE` is) |
+| `[ARCHIVE_DATA]` | DONE Used in the Archive_Map description but not defined in the root-paths listing (`ARCHIVE_STORAGE` is) |
 | `RUN_REPORTS` vs `RUN_RECORDS` | Both used for the same artifact (cleanup tar example also uses `Run_Reports/`) |
-| Layout tree | `caselogs/` is shown at the wrong indentation (appears as sibling of `<case_id>/` but its contents are listed under it) |
-| tar extract example | `tar xvf <tar_path_for_dataset_id> Run_Reports/v3_LR_historical.tar` has arguments reversed (archive first, then member path) |
-| Dataset_spec example | `import datasm.util` then calls `get_dsm_paths()` unqualified; use `from datasm.util import get_dsm_paths` |
+| Layout tree | DONE `caselogs/` is shown at the wrong indentation (appears as sibling of `<case_id>/` but its contents are listed under it) |
+| tar extract example | DONE `tar xvf <tar_path_for_dataset_id> Run_Reports/v3_LR_historical.tar` has arguments reversed (archive first, then member path) |
+| Dataset_spec example | DONE `import datasm.util` then calls `get_dsm_paths()` unqualified; use `from datasm.util import get_dsm_paths` |
 | `conda create env` | In generate tool note: should be `conda env create` |
 | Dataset ID | Closing parenthesis typos: `<variable)` in CMIP6-E3SM-Ext paths and dsid pattern |
 | Counts | "17 unique resolution specifications" and "about 60 to 12" reduction; 5200+ lines, 80+ branches. Time-sensitive numbers will age |
