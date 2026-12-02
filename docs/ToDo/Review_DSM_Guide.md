@@ -1,75 +1,101 @@
-# Review: Managing_E3SM_Data_Publication_v0.5.md
+# Review: Managing_E3SM_Data_Publication_v0.5.md (second review)
 
-Scope: document-only review. References to repo files, scripts and paths were not verified against the repository.
+Scope: a fresh read of the current document (2475 lines). Selected script and file names were spot-checked against the repository (`datasm/tools`, `datasm/scripts`, `datasm/resources`, `datasm/Relocation`, `conda-env`).
 
 ## Summary
 
-The guide is a strong operational handbook. It explains the domain, the DSM root-path system, the configuration resources (dataset_spec, Archive_Map, NERSC locator, derivatives.conf, metadata), the production run flow, and relocation. The CMIP production section is the most complete and practical. The publication section is the weakest: it is where the guide's own placeholders are. Several naming and path inconsistencies would mislead a new reader following commands literally.
+Since the last review the guide has improved. Most of the earlier consistency fixes are in (root-paths script name, `Standard_Datatype_Extraction_Patterns`, `parent_native_dsid`, the tar-extract and import examples, the `caselogs/` indentation). The new CMIP6-E3SM-Ext section and the Globus procedures also help. The remaining problems are:
+
+1. The publication half is still thin and its names are inconsistent.
+2. Several names conflict with the code.
+3. The document has no way to confirm that the tools it names exist.
 
 ## Strengths
 
-- Clear motivation: native vs. CMIP data, N-to-1 parent/child dataset relationship.
-- The "Magical Dataset ID" section is a useful organizing concept, with good examples.
-- The LOCK directory, hung-decade handling (5x average), monitoring and cleanup are practical and specific.
-- Candid "IMPORTANT" notes on known design limits (synchronous fetch/extract/generate).
-- The publication caveat (a successful publish does not prove files are downloadable) is valuable.
-- The relocation/migration appendix is thorough.
+- Clear motivation: native vs. CMIP data, and the N-to-1 parent/child relationship.
+- The Root Paths system and "Magical Dataset ID" sections are good organizing concepts, with concrete examples.
+- The LOCK directory, hung-decade rule (5x average), monitoring (`zquickcheck.sh`, `dspilc`) and cleanup guidance are specific and practical.
+- The "Publication Operations (NOTE)" correctly warns that a successful publish or transfer does not prove the files are downloadable.
+- Candid notes on design limits (synchronous fetch/extract/generate).
+- The CMIP6-E3SM-Ext section states the symlink approach as done.
+- The relocation appendix is thorough, and it now has a "Step 0" for reconciling local tool changes.
 
-## Incomplete content (highest priority)
+## Still incomplete (highest priority)
 
-1. "Metadata Content and Format" is a literal "MUST EXPAND" placeholder (branch_time_in_parent, parent/child relationships).
-2. "Dataset Transfers to ESGF Datanode" is a placeholder ("Must describe details of Globus transfers...").
-3. "Conducting publication" has no script names, and "Need to describe how to process publication logfile for errors" is open. Mapfile generation also says only "the appropriate script" (the tools appendix lists `create_checksum_manifest_for_dsid.sh`, `dsm_generate_checksum_manifest.py`; the publication script is never named).
-4. The Appendix: DSM Tools is flagged as needing "serious update", and the unpublish tool is noted as untested post-ESGF federation.
-5. The CMIP6-E3SM-Ext symlink approach is described with "(via symlink?)" and then as already done. State the final procedure definitively.
-6. The tools appendix has no entries for publication/transfer scripts (globus, esgpublish wrappers), `zquickcheck.sh`, `run_dsm_manager*.sh`, `Local_Deployment*.sh`, `parent_native_dsid` alias.
+1. **"Metadata Content and Format"** is still a `MUST EXPAND` placeholder (`branch_time_in_parent`, parent/child relationships). It is the only guidance for per-case metadata files.
+2. **"Dataset Transfers to ESGF Datanode"** now has generic Globus steps, but it lacks the E3SM specifics:
+   - endpoint names or UUIDs;
+   - source and destination paths (`css03_data/CMIP6-E3SM-Ext/`);
+   - whether `globus_cli` is scripted;
+   - how to confirm completion.
+   The first-time-use list is generic and could apply to any Globus user.
+3. **Publication steps** never name a script. "Generating the Dataset Checksum Manifest" says "the appropriate mapfile generation script", and "Conducting publication" says "the appropriate publication script". The repo has `create_checksum_manifest_for_dsid.sh`, `dsm_generate_mapfiles.sh` and `dsm_generate_checksum_manifest.py`. `dsm_generate_mapfiles.sh` is not in the tools appendix. The publish wrapper is not identified anywhere. "(Need to describe how to process publication logfile for errors.)" is still open.
+4. **Tools appendix** is still flagged "needs serious update". It has no entries for:
+   - `zquickcheck.sh`, `run_dsm_manager*.sh`, `dspilc`/`dspi` (the last two appear only as aliases);
+   - `latest_data_by_dsid`;
+   - `dsm_generate_mapfiles.sh`;
+   - `ds_paths_info_compact.sh`;
+   - `Local_Deployment*.sh`;
+   - `set_datafile_metadata_textvalue_by_dsid_list.sh`.
+   The unpublish tool is noted as untested after ESGF federation.
+5. **Unlocated scripts:** these are named in the text but were not found in `git ls-files`:
+   - `run_dsm_manager.sh`, `run_dsm_manager_altlock.sh`, `zquickcheck.sh`;
+   - `set_datafile_metadata_textvalue_by_dsid_list.sh`;
+   - `latest_data_by_dsid`, `dsm_generate_CMIP.py`.
+   Confirm each is deployed from somewhere tracked (for example, `tools/MANIFEST` or `Relocation/UserOps`), or document where it comes from.
+6. **Stray "See" in `datasm_pp_sourceroot.sh`:** the entry ends in "See" with nothing after it.
 
 ## Inconsistencies and likely errors
 
 | Topic | Issue |
 |---|---|
-| Env file | DONE `conda-env/prod.yml` (early sections) vs `prod.yaml` (generate tool, migration appendix) |
-| Tool names | `list_cmip` / `list_cmip_dsids` / `list_cmip6_dsids.py`; `dsm_generate_CMIP.py` vs `dsm_generate_CMIP6.py`; `dsm_manage_CMIP6_production.py` vs "dsm_manage_CMIP" |
-| `parent` | Example uses `parent <dsid>`, with the alias not defined; elsewhere `parent_native_dsid(.sh)` |
-| Aliases (.bashrc) | DONE `alias list_e3sm="python/p/user_pub/..."` is missing a space after `python`; `is ~/.tools` should be `ls`; `~./tools/` should be `~/.tools/` |
-| Config file names | DONE `Standard_Dataset_Extraction_Patterns` vs `Standard_Datatype_Extraction_Patterns`; `NERSC_Archive_Map` vs `NERSC_Archive_Locator` (text, tools appendix); `Archive_Locator` in `archive_path_mapper` |
-| Root-paths script | DONE `.dsm_get_root_path.sh` vs `.dsm_get_root_paths.sh` vs `.dsm_get_root_Paths.sh`; `[STAGING]` vs `[DSM_STAGING]` |
-| Paths | Chrysalis (`/lcrc/...`) paths and legacy `/p/user_pub/e3sm/staging` paths are mixed. Mark the latter as legacy or LLNL, or update |
-| `[ARCHIVE_DATA]` | DONE Used in the Archive_Map description but not defined in the root-paths listing (`ARCHIVE_STORAGE` is) |
-| `RUN_REPORTS` vs `RUN_RECORDS` | Both used for the same artifact (cleanup tar example also uses `Run_Reports/`) |
-| Layout tree | DONE `caselogs/` is shown at the wrong indentation (appears as sibling of `<case_id>/` but its contents are listed under it) |
-| tar extract example | DONE `tar xvf <tar_path_for_dataset_id> Run_Reports/v3_LR_historical.tar` has arguments reversed (archive first, then member path) |
-| Dataset_spec example | DONE `import datasm.util` then calls `get_dsm_paths()` unqualified; use `from datasm.util import get_dsm_paths` |
-| `conda create env` | In generate tool note: should be `conda env create` |
-| Dataset ID | Closing parenthesis typos: `<variable)` in CMIP6-E3SM-Ext paths and dsid pattern |
-| Counts | "17 unique resolution specifications" and "about 60 to 12" reduction; 5200+ lines, 80+ branches. Time-sensitive numbers will age |
-| Dates in docs | Title says "April 2026"; the example version `v20251204` and "federalized circa Jan 2026" are fine, but add a version/changelog |
+| NERSC file name | Text and diagram say `NERSC_Archive_Locator` (lines ~280 and ~415, ~747). The code (`dsm_manage_CMIP6_production.py:195`) and `datasm/resources` use `NERSC_Archive_Map`. The tools appendix also says `NERSC_Archive_Map` (line ~1889). `archive_path_mapper` references `Archive_Locator`, which is a separate file in `resources`. Decide on one name per file and define the relationship between `Archive_Locator` and `NERSC_Archive_Map`. |
+| `dsm_generate_CMIP.py` | Used at ~965 and ~1883; the real script is `dsm_generate_CMIP6.py`. |
+| `dsm_manage_CMIP` | Used at ~564; the script is `dsm_manage_CMIP6_production.py`. |
+| `RUN_REPORTS` vs `RUN_RECORDS` vs `Run_Reports` | `RUN_REPORTS` is used at ~1046 and ~2054 for the artifact that is otherwise `RUN_RECORDS`. The cleanup tarball directory `Run_Reports/` is a third name. Unify. |
+| `[STAGING]` | Used at ~1479, ~1493, ~2428 and ~2429; the defined tag is `[DSM_STAGING]`. |
+| Relocation paths | Step 2 uses `RELOC/DSM/STAGING/Relocation/...` and step 3 uses `RELOC/STAGING/Relocation/...`. These cannot both be right; the collection section shows `RELOC/<RootTag>/...`. |
+| `prod.yml` vs `prod.yaml` | Early sections use `prod.yml`. The generate-tool note (~1856) and migration (~2453) use `prod.yaml`. The repo file is `prod.yml`. |
+| `conda activate` | Migration step 5 uses `activate <env_name>`; should be `conda activate`. |
+| `.bashrc` aliases and `~/.tools` | `is ~/.tools` should be `ls`. `~./tools/` should be `~/.tools/`. `alias list_e3sm="python /p/user_pub/..."` points at legacy paths. |
+| Legacy paths | Chrysalis `/lcrc/...` paths are mixed with `/p/user_pub/e3sm/staging` (LLNL/legacy) in the Suggestion, appendix and tool descriptions. `archive_extraction_service.py` refers to `/p/user_pub/e3sm/archive/` and `datasm_extract_from_archive.sh`. That script was deleted in the working tree (`git status` shows it as `D`), so the description is stale. Mark or update. |
+| Tool usage vs name | The text uses `parent`, `parent_native_dsid` and `parent_native_dsid.sh`, and `list_cmip`, `list_cmip6_dsids.py`. State once that these are aliases for the deployed scripts, and use the real name in code blocks. |
+| Preface/Title | Title is "E3SM CMIP Production Guide" while the filename and scope cover native data, publication and relocation. The author line is dated "April 2026"; there is no changelog. |
+| Subsection levels | "General Globus Transfer Procedure" and "First-time Globus Use" are `##` inside a `####` section; "ABOUT DATASM" is `##` under "Github Repositories". |
+| Time-sensitive counts | "5200+ lines", "over 80 branches", "17 unique resolution specifications" (and "reduced from about 60 to 12" in the tools section, which conflicts with 17). |
+| CMIP6-E3SM-Ext | The last paragraph says the symlink "has been" created, while the earlier paragraph says "(via symlink?)". Remove the question mark. Also note: a symlink inside `[STAGING_DATA]` means `assess_pub_volume_by_experiment_CMIP6.sh`, `find_mapfiles.sh` and `du`-style tools may count data twice; state whether that is handled. |
+| `h5 = mon_cosp ?` | An unresolved note, and "I will deduce:" reads as an author scratch-note. `aveflag_pertape` should be `avgflag_pertape`. |
+| ESGF config | `skip_prepare: true` and `https_url` are shown; explain what the Argonne-specific values mean, or point to the ESGF contact. |
 
-## Typos
+## Typos and wording
 
-"Noreven/Noreover" (Moreover), "essense", "condicting", "DatsSM", "fromn", "wich", "dataset_spec.yam", "POSIC tar", "whan", "relevent", "this have been", "Earth Systems Grid Federation" (Earth System Grid Federation), "updated.o" (stray "o"), "fore a version" (force), "reams" (realms), "eam.h4 ... hr_snap" mapping, "is moved to i`[STAGING_DATA]`", "sources/tools" typos in Step headings, "Relocation_Deployment.sh" path `RELOC/STAGING/...` vs `RELOC/DSM_STAGING/...`.
+- "Im preparation" (In), "wil prompt", "routing creates the manifiest" (routine, manifest).
+- "afore-mentioned", "aforementioned" mixed; "Earth Systems Grid Federation" (should be Earth System Grid Federation).
+- "recipients/relocatatable", "asychrounously/asychronicity", "environment ...  chosen", "filed" (files) in the pattern note, "identically-names", "supplied" duplicated spacing, "of else return" in `datasm_pp_sourceroot.sh`, "yaml `year-yange`".
+- Unmatched quote in `[STAGING_RESOURCE]/dataset_spec.yaml"` (~1488), stray backtick after "illustrate.`" (~1428), "Dataset_Spec" vs "dataset_spec" capitalization.
+- The doc mixes "you", "I" and "one".
+- `\"` and `\[ \]` escapes and Pandoc attributes `{width=...}` are conversion artifacts that render poorly on GitHub.
+- The caption lines (`[CAPTION: ...]`) are inline code rather than real captions.
 
 ## Security and hygiene
 
-- The ESGF config appendix includes the Globus UUID, index UUID and a pid_creds user/vhost (password redacted). Confirm these identifiers are intended to be public, and keep the redaction.
-- `kill -9` is recommended for screen cleanup; prefer plain `kill` first.
-- Recommends `pip install .` into base-derived environments while advising against base modification; clarify that `conda env create` produces an isolated env.
+- The ESGF config appendix includes a Globus UUID, an index UUID and a `pid_creds` user and vhost. The password is redacted. Confirm the identifiers are meant to be public.
+- Screen cleanup recommends `kill -9`; suggest plain `kill` first.
+- "`pip install .`" into the base-derived environment is explained, but say explicitly that `conda env create` makes an isolated env.
 
 ## Structure and usability suggestions
 
-1. Add a short "Quick start / Routine run" checklist (new wave: update dataset_spec → Archive_Map → NERSC locator → derivatives.conf → metadata → generate → verify → publish).
-2. Add a glossary (native, CMIP, warehouse, mapfile, wave, case_id, dsid, h-codes) and an ESGF/Globus/HPSS acronym list.
-3. Add a table of contents and consistent heading levels (mixed `#`/`##` for peers, e.g. "ABOUT DATASM" under "Github Repositories").
-4. The Archive_Map h-code procedure ("I will deduce:") reads as an author note; convert to a table and mark h5 `mon_cosp ?` as resolved or unresolved. The guide mixes "you", "I", and "one".
-5. Add troubleshooting (common failures: slurm I/O, hung decades, missing native data, Globus failures) and recovery steps.
-6. Add a version/changelog and ownership/contact section, given the handover purpose.
-7. Pandoc-style image attributes (`{width=...}`) and `\"` escapes are conversion artifacts. Clean them for GitHub rendering.
-8. Convert the real CLI examples to consistent fenced blocks; many commands are inline code with leading spaces.
+1. Add a short routine-run checklist for a new wave: update dataset_spec, Archive_Map, NERSC map, derivatives.conf, metadata; generate; check with `zquickcheck.sh`; transfer; mapfile; publish; verify by download.
+2. Add a glossary (native, CMIP, warehouse, mapfile, wave, case_id, dsid, h-code, HPSS, ESGF) and a table of contents.
+3. Add troubleshooting (slurm I/O failures, hung decades, missing native data, Globus failures, publish errors) with recovery steps.
+4. Add a version/changelog and ownership/contact section, since this is a handover document.
+5. Convert command examples to fenced code blocks consistently, rather than leading-space inline code.
+6. Add one end-to-end worked example (one dsid from `list_cmip` through publication).
 
 ## Recommended next steps
 
-1. Fill the three publication placeholders and the metadata section.
-2. Run a consistency pass on names and paths (table above).
-3. Fix the code and command errors (tar example, aliases, import).
-4. Verify each script and path named exists in the repo and is in `tools/MANIFEST`.
-5. Spell-check and add a changelog.
+1. Fill the metadata section and the E3SM-specific Globus, mapfile and publication steps (name scripts, log-checking).
+2. Resolve the name conflicts in the table above, starting with `NERSC_Archive_Locator`/`NERSC_Archive_Map` since the code uses the latter.
+3. Verify that every named script exists and is deployed (the list in item 5 above), then bring the tools appendix up to date.
+4. Update or mark the legacy `/p/user_pub/e3sm/...` paths.
+5. Fix the typos and remove the conversion artifacts.
