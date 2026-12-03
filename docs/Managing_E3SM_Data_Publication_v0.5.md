@@ -18,7 +18,7 @@ Significantly, the raw simulation output "time-series" consists of all
 E3SM variables packaged together, most often in "monthly" output files,
 and representing either a "cubed earth" grid or hexagonal regionally
 refined mesh (RRM) native gridding. In contrast, data published to the
-ESGF (Earth Systems Grid Foundation) must conform to CMIP
+ESGF (Earth System Grid Foundation) must conform to CMIP
 specifications, with the effective time-series of each CMIP variable
 published as an individual dataset. Moreover, many CMIP variables are
 not output by E3SM simulations directly but are defined in terms of
@@ -316,7 +316,7 @@ and each user will need to add the line
 Once this is done, all of the DataSM system scripts and paths will operate
 for this user.
 
-NOTE:  In particular, the ".dsm_root_paths" file is used by the DatsSM
+NOTE:  In particular, the ".dsm_root_paths" file is used by the DataSM
 relocation "Manifest_Generator" to convert the user-defined Manifest_Spec
 into the full manifest that will be used to collect and form the relocation
 tar file.
@@ -364,7 +364,7 @@ USAGE in BASH
 
 USAGE in PYTHON
 ```
-    import datasm.util
+    from datasm.util import get_dsm_paths
 
     dsm_paths = get_dsm_paths()
     warehouse_root = dsm_paths["STAGING_DATA"]
@@ -380,7 +380,7 @@ another location, you simply need to edit the file:
 and all applications and tools will continue to work. (If you relocate
 the path to `[DSM_STAGING]/Relocation/`, you will also need to edit user
 `".bashrc"` files for the definition of `"DSM_GETPATH`, and the
-`".dsm_get_root_Paths.sh"` script itself).
+`".dsm_get_root_path.sh"` script itself).
 
 Throughout this document, the terms `[ARCHIVE_STORAGE]`,
 `[ARCHIVE_MANAGEMENT]`, `[STAGING_RESOURCE]`, `[STAGING_TOOLS]`, etc,
@@ -453,14 +453,16 @@ which native datasets (Resolutions, Realms and Frequencies) will be
 processed. By "walking" the contained E3SM and CMIP program trees, the
 DSM utilities `list_e3sm_dsids.py` and `list_cmip6_dsids.py` can produce
 the entire list of both native and CMIP dataset_ids of interest in E3SM
-processing, both past and present. The utility of operating over
-selected subsets of these dataset_ids will be explained in the section
-"The Magical Dataset ID".
+processing, both past and present. These two utilities may be referenced
+as the aliases "list_e3sm" and "list_cmip", later in this document.
+
+The utility of operating over selected subsets of these dataset_ids
+will be explained in the section "The Magical Dataset ID".
 
 **IMPORTANT**
 
 There is an "N to 1" relationship between CMIP datasets (and dataset_ids)
-and the native simulation output datasets (and dataset_ids).  In essense,
+and the native simulation output datasets (and dataset_ids).  In essence,
 any given CMIP dataset is a "derived child" of a parent native dataset.
 A utility function exists that will provide you the native dataset_id
 that serves as the parent data for a given CMIP6 dataset_id.
@@ -549,7 +551,7 @@ height="6.98in"}
 ## The E3SM Archive Map
 
 This file, deployed to \[ARCHIVE_MANAGEMENT\]/Archive_Map, provides the
-path to each locally-held simulation archive (\[ARCHIVE_DATA\]/\*) and
+path to each locally-held simulation archive (\[ARCHIVE_STORAGE\]/\*) and
 supplies the (zstash) extraction pattern sufficient to extract the
 native data files from a selected native dataset, keyed by providing a
 native dataset_id.
@@ -559,8 +561,8 @@ Each line of the Archive_Map has the format:
 `    <Campaign>,<native_dataset_id>,<local path to archive>,<extraction pattern>`
 
 This file is used automatically by the zstash call embedded in the
-dsm_manage_CMIP workflow, whereupon the extracted dataset files are
-placed into the "warehouse" (`[STAGING_DATA]`) for subsequent
+dsm_manage_CMIP6_production.py workflow, whereupon the extracted dataset
+files are placed into the "warehouse" (`[STAGING_DATA]`) for subsequent
 processing. This will be detailed later in the **Operations** section of
 this document.
 
@@ -581,7 +583,7 @@ conducted. One must therefore be prepared to process multiple lines and
 paths, even for a single dataset.
 
 The inconsistencies in archive names and tar-paths, even for otherwise
-identically-names files across the span of campaigns and authors
+identically-named files across the span of campaigns and authors
 necessitate the files included herein for automation.
 
 NOTE: These patterns alone may be insufficient to isolate the desired
@@ -600,11 +602,11 @@ appear as
     atm/hist/filename (in a different archive)
 ```
 One must carefully craft the match-pattern to be employed, to ensure
-that only the intended filed are matched by the entry.
+that only the intended files are matched by the entry.
 
 ## Standard Dataset Extraction Patterns
 
-The file \[ARCHIVE_MANAGEMENT\]/Standard_Dataset_Extraction_Patterns
+The file \[ARCHIVE_MANAGEMENT\]/Standard_Datatype_Extraction_Patterns
 gives the wild-card patterns that isolate dataset filenames according to
 Dataset Type. A few lines of this file are included here to illustrate:
 
@@ -651,7 +653,7 @@ extraction patterns used in the aforementioned Archive_Map.
 
 With each new simulation "wave" one must ensure that the correct
 "h-codes" are being applied, and summarized in the
-Standard_Dataset_Extraction_Patterns file. The procedure (at present) is
+Standard_Datatype_Extraction_Patterns file. The procedure (at present) is
 as follows:
 
 1.  git clone https://github.com/E3SM-Project/SimulationScripts/
@@ -708,7 +710,7 @@ For instance, when one issues:
 ```
     parent CMIP6.CMIP.E3SM-Project.E3SM-3-0.1pctCO2.r1i1p1f1.Amon.huss.gr
 
-    (parent=[STAGING_TOOLS]/parent_native_dsid.sh)
+    (parent=[STAGING_TOOLS]/parent_native_dsid.sh, aliased)
 ```
 one obtains:
 
@@ -846,10 +848,89 @@ Whenever a new "wave" of simulation data arrives, it will consist of several
 
 ### Metadata Content and Format
 
+CMIP6 datasets generated from E3SM native simulation data contain embedded metadata 
+sourced from experiment/ensemble-specific metadata files.  These files, organized
+by model version, are maintained in the github repository:
+
+`    https://github.com/E3SM-Project/CMIP6-Metadata`
+
+You may be tasked to maintain or update this repository as new model versions are
+released.
+
+These metadata files are JSON-formatted files, named according to experiment and 
+variant label.  For example:
+
+`    historical_r5i1p1f1.json`
+
+These metadata files contain a "history" value, indicating from which ensemble the
+CMIP6 data was derived.  The history value is formally a `Case ID`, with format:
+
+`    <model_version>.<resolution>.<experiment>_<branch_year_in_parent>`
+
+Example:
+
+`    v3.LR.historical_0251`
+
+The `_nnnn` extension represents the branch point, in years, by which this data was
+branched from a parent simulation state.  The metadata files have a variable
+"branch_time_in_parent", given as floating point days, that must be set correctly
+in each metadata file.  That value is calculated by subtracting 1 from the `_nnnn`
+value in the parent ensemble name, and then multiplying by 365.
+
+For example, the v3 metadata file `historical_r5i1p1f1.json` for the historical_0251
+ensemble contains:
+
 ```
-MUST EXPAND on format and content of metadata files here, including the 
-"branch_time_in_parent" calculations and other parent/child relationships.
+    "realization_index": "5",
+    "initialization_index": "1",
+    "physics_index": "1",
+    "forcing_index": "1",
+    "parent_experiment_id": "piControl",
+    "parent_variant_label": "r1i1p1f1",
+    "parent_time_units": "days since 0001-01-01",
+    "history": "v3.LR.historical_0251",
+    "branch_time_in_parent": 91250.0,
 ```
+
+The value "91250.0" is arrived at by (251 - 1) * 365.0
+
+**IMPORTANT**
+
+The value of the "realization_index" (rN, the first component of the variant_label,
+and elsewhere referred to as the ensemble number) is assigned by the campaign and
+need not be monotonic with respect to the ensemble branch year, and consequently
+the `branch_time_in_parent`. For instance, for the `historical` experiment, the v3
+low resolution (LR) campaign assigned indexes r1, r2, r3, r4 and r5 to the major
+branch times, and the remaining indexes r6 ... r25 to branch times interspersed
+between the majors, as is captured in this ensemble branch table:
+
+| Ensemble | Experiment      | Variant Label |
+|----------|-----------------|---------------|
+| ens1     | historical_0051 | r1i1p1f1      |
+| ens2     | historical_0101 | r2i1p1f1      |
+| ens3     | historical_0151 | r3i1p1f1      |
+| ens4     | historical_0201 | r4i1p1f1      |
+| ens5     | historical_0251 | r5i1p1f1      |
+| ens6     | historical_0301 | r6i1p1f1      |
+| ens7     | historical_0111 | r7i1p1f1      |
+| ens8     | historical_0121 | r8i1p1f1      |
+| ens9     | historical_0131 | r9i1p1f1      |
+| ens10    | historical_0141 | r10i1p1f1     |
+| ens11    | historical_0161 | r12i1p1f1     |
+| ens12    | historical_0171 | r13i1p1f1     |
+| ens13    | historical_0181 | r13i1p1f1     |
+| ens14    | historical_0191 | r14i1p1f1     |
+| ens15    | historical_0211 | r15i1p1f1     |
+| ens16    | historical_0221 | r16i1p1f1     |
+| ens17    | historical_0231 | r17i1p1f1     |
+| ens18    | historical_0241 | r18i1p1f1     |
+| ens19    | historical_0261 | r19i1p1f1     |
+| ens20    | historical_0271 | r20i1p1f1     |
+| ens21    | historical_0281 | r21i1p1f1     |
+| ens22    | historical_0291 | r22i1p1f1     |
+| ens23    | historical_0311 | r23i1p1f1     |
+| ens24    | historical_0321 | r24i1p1f1     |
+| ens25    | historical_0091 | r25i1p1f1     |
 
 
 # THE DSM APPLICATIONS AND TOOLS
@@ -859,7 +940,7 @@ When you `"git clone"` datasm to your git repository, in addition to:
 1.  Using its \"datasm/conda-env/prod.yml to produce your core conda
     environment
 
-`        conda env create -n <chosen env-name> -f conda-env/prod.yml`
+`        conda env create -n <chosen-env-name> -f conda-env/prod.yml`
 
 2.  Making datasm/util.py functions available for imports from your
     environment with:
@@ -960,7 +1041,7 @@ dataset_id will:
 A.  Attempt to secure the corresponding native data (either locate it in the warehouse
     or seek to have it retrieved and/or extracted).
 
-B.  Call "[STAGING_TOOLS]/dsm_generate_CMIP.py" to:
+B.  Call "[STAGING_TOOLS]/dsm_generate_CMIP6.py" to:
 
     a.  Fully determine the required configuration materials (regridding files and
         masks, metadata file, command-line flags) and the sequence of operations
@@ -1000,7 +1081,7 @@ During operation, the following directories and files should appear:
 
             <case_id>/ (retained for all datasets of a given case)
 
-            caselogs/ (log of the custom script, one per dataset)
+                caselogs/ (log of the custom script, one per dataset)
 
                 metadata/ (one per case/ensemble)
 
@@ -1104,7 +1185,7 @@ a dsm_managed run of dataset_ids:
 
         tar tvf Run_Reports/v3_LR_historical.tar | grep <dataset_id>
 
-        tar xvf <tar_path_for_dataset_id> Run_Reports/v3_LR_historical.tar
+        tar xvf Run_Reports/v3_LR_historical.tar <tar_path_for_dataset_id>
 ```
 
 
@@ -1112,7 +1193,7 @@ a dsm_managed run of dataset_ids:
 
 ### Publication Authorization and Late Metadata Updates
 
-Publication of E3SM CMIP6 datasets (to ESGF, the Earth Systems Grid
+Publication of E3SM CMIP6 datasets (to ESGF, the Earth System Grid
 Federation) cannot proceed until the data authors are ready to have the
 data made available. This often coincides with the acceptance of a
 scientific paper describing the simulation data, and in particular
@@ -1188,7 +1269,7 @@ Due to the (ESGF) closure of CMIP6 as a "mip_era", we have created a new Project
 However, this designation only needs to appear during certain publication operations.
 Internally, our local (E3SM) CMIP6 dataset_ids will still read
 
-    CMIP6.<activity>.<institution_id>.<source_id>.<experiment>.<member>.<table>.<variable).<grid>
+    CMIP6.<activity>.<institution_id>.<source_id>.<experiment>.<member>.<table>.<variable>.<grid>
 
 so that location lookups, Archive_Map entry lookups, and status-file names will remain intact.
 
@@ -1196,32 +1277,54 @@ Lists of these dataset_ids will still suffice to represent input-lists for vario
 
 Likewise, the warehouse paths will remain
 
-    CMIP6/<activity>/<institution_id>/<source_id>/<experiment>/<member>/<table>/<variable)/<grid>
+    CMIP6/<activity>/<institution_id>/<source_id>/<experiment>/<member>/<table>/<variable>/<grid>
 
 HOWEVER, Prior to publication, the warehouse source paths must be made to appear (via symlink?) as
 
-    CMIP6-E3SM-Ext/<activity>/<institution_id>/<source_id>/<experiment>/<member>/<table>/<variable)/<grid>
+    CMIP6-E3SM-Ext/<activity>/<institution_id>/<source_id>/<experiment>/<member>/<table>/<variable>/<grid>
 
 This will facilitate the globus transfer to the Eagle Data Node (ALCF ESGF Data Node) under
 
-    "user_pub_work/CMIP6-E3SM-Ext/" (or possibly "css03_data/CMIP6-E3SM-Ext/")
+    "css03_data/CMIP6-E3SM-Ext/"
+    or (legacy) "user_pub_work/CMIP6-E3SM-Ext/"
 
 This will also facilitate the pre-publication mapfile (checksum manifest) generation, as the warehouse
 source paths and generated ESGF dataset_ids will reflect the new Project/mip-era component.
 
-NOTE that all dsm tools relevent to these publication activities (globus transfers, mapfile generation,
+NOTE that all dsm tools relevant to these publication activities (globus transfers, mapfile generation,
 and esg-publication) must be cognizant of the presence of v3 data, and apply either "CMIP6" or the new
 "CMIP6-E3SM-Ext" as appropriate, to update status files, etc.
 
-To date, this have been accomplished by creating a symlink "CMIP6-E3SM-Ext" in the [STAGING_DATA] 
-directory, that points to the actual "CMIP6" directory.  Thereafter, whan a publication-related
+To date, this has been accomplished by creating a symlink "CMIP6-E3SM-Ext" in the [STAGING_DATA] 
+directory, that points to the actual "CMIP6" directory.  Thereafter, when a publication-related
 script processes "CMIP6" dataset IDs, it replaces that dsid with one where the project reads
 "CMIP6-E3SM-Ext", and subsequent processing proceeds as normal.
 
 #### Dataset Transfers to ESGF Datanode
 
-(Must describe details of Globus transfers and destination directory
-facet-path construction.)
+In preparation for publication (and often for other reasons), movement of E3SM datasets between
+sites is conducted by the Globus online transfer management system.  The general procedure for
+using Globus, and first-time steps, are detailed below.
+
+## General Globus Transfer Procedure
+
+1. Open the Globus File Manager and sign in through an institutional or other supported identity provider.
+2. Select the source and destination endpoints (separate left and right windows)..
+3. Choose Sign In or Authenticate for each endpoint.
+4. Complete the endpoint’s authentication process, which may include institutional single sign-on, multifactor authentication, or an endpoint-specific credential.
+5. After both endpoints authorize access, select the files and submit the transfer.
+
+## First-time Globus Use
+
+A first-time user may need to complete one-time setup steps, such as:
+
+ - Sign in to Globus and allow it to create or link a Globus identity.
+ - Accept Globus terms or an organization’s consent prompt.
+ - Authenticate to each endpoint and grant access.
+ - Have an administrator approve access, if the endpoint requires it.
+ - Install and configure Globus Connect Personal, if using a personal computer as an endpoint.
+
+These steps are generally associated with the user, identity, or endpoint. They do not usually require creating a separate generic Globus identity before authenticating to the endpoints.
 
 #### Generating the Dataset Checksum Manifest (map) Files
 
@@ -1274,7 +1377,7 @@ part of the object name.
 
 Throughout E3SM data processing, the common currency for object status
 (extracted, validated, generated, published) are the dataset_ids. Tools
-such as \"list_e3sm_dsids\" and \"list_cmip_dsids\" will produce the
+such as \"list_e3sm_dsids.py\" and \"list_cmip6_dsids.py\" will produce the
 listings of all defined dataset_ids by walking the defining YAML tree
 `[STAGING_RESOURCE]/dataset_spec.yaml`.
 
@@ -1352,7 +1455,7 @@ instance:
 will yield this row of the E3SM Archive_Map, providing the archive-path
 and zstash extraction pattern for the corresponding data:
 ```
-    DECK-v2,E3SM.2_0.abrupt-4xCO2.LR.atmos.native.model-output.day.ens2,[ARCHIVE_DATA]/2_0/DECK-v2/v2.LR.abrupt-4xCO2_0301,archive/atm/hist/v2.LR.abrupt-4xCO2_0301.eam.h1.*.nc
+    DECK-v2,E3SM.2_0.abrupt-4xCO2.LR.atmos.native.model-output.day.ens2,[ARCHIVE_STORAGE]/2_0/DECK-v2/v2.LR.abrupt-4xCO2_0301,archive/atm/hist/v2.LR.abrupt-4xCO2_0301.eam.h1.*.nc
 ```
 
 IMPORTANT:
@@ -1374,7 +1477,7 @@ dataset files (else "NONE").
 
 Every native (e3sm) or CMIP6 dataset has a corresponding \"StatusFile\",
 intended to record the status and history of actions taken with respect
-to that dataset. Noreover, the status values (sorted chronologically) 
+to that dataset. Moreover, the status values (sorted chronologically) 
 serve to condition potential operations according to preparedness.
 For a given dataset_id `<dsid>`, that status file is
 located at
@@ -1390,14 +1493,14 @@ Determine the path on your system to the DataSM `"DSM_STAGING"` and
 `    "/p/user_pub/e3sm/staging/"`
 and
 `    "/p/user_pub/e3sm/staging/tools"`
-to illustrate.`
+to illustrate.
 
 In your .bashrc file, place the following lines:
 ```
     export DSM_GETPATH="/p/user_pub/e3sm/staging/.dsm_get_root_path.sh"
     alias llt="ls -lrt"
-    alias list_e3sm="python/p/user_pub/e3sm/staging/tools/list_e3sm_dsids.py"
-    alias list_cmip="python/p/user_pub/e3sm/staging/tools/list_cmip6_dsids.py"
+    alias list_e3sm="python /p/user_pub/e3sm/staging/tools/list_e3sm_dsids.py"
+    alias list_cmip="python /p/user_pub/e3sm/staging/tools/list_cmip6_dsids.py"
     alias dspi="/p/user_pub/e3sm/staging/tools/ds_paths_info.sh"
     alias dspilc="/p/user_pub/e3sm/staging/tools/ds_paths_info_dsid_list_compact.sh"
 ```
@@ -1441,7 +1544,7 @@ status determination, and related tasks that support E3SM data operations.
 Their functions are briefly described below:
 
 NOTE: These tools are `"installed"` to `[STAGING_TOOLS]`, and many rely
-upon definition files (Archive_Map, dataset_spec.yam) in
+upon definition files (Archive_Map, dataset_spec.yaml) in
 `[STAGING_RESOURCE]`.
 
 NOTE: To employ these tools, you must add the following to your .bashrc
@@ -1459,10 +1562,10 @@ NOTE: Much of E3SM data operations involve `"datasets"`, and in that
 regard, dataset_ids are ubiquitous and employed as `"tokens"` for many
 operations. Single dataset_ids, or files containing lists of
 dataset_ids, are often among the parameters given to a tool to
-accomplish a given task. Hence the utilities `"list_e3sm_dsids"` and
-`"list_cmip_dsids"`, each of which employ the dataset-defining
+accomplish a given task. Hence the utilities `"list_e3sm_dsids.py"` and
+`"list_cmip6_dsids.py"`, each of which employ the dataset-defining
 `[STAGING_RESOURCE]/dataset_spec.yaml"` are often filtered down to an
-appropriate list of dataset_ids as a first step in condicting operations.
+appropriate list of dataset_ids as a first step in conducting operations.
 
 IMPORTANT CONFIGURATION FILES:
 ```
@@ -1665,7 +1768,7 @@ IMPORTANT CONFIGURATION FILES:
 
   NOTE:  The resolution to `[PUBLICATION_DATA]` is only possible at those
   locations where the designated ESGF publication datanode disk is able
-  to be accessed fromn the DataSM execution path. See
+  to be accessed from the DataSM execution path. See
 
 - **datasm_verify_publication.py**
 
@@ -1724,7 +1827,7 @@ IMPORTANT CONFIGURATION FILES:
   ```
 
   Returns the Total, Used, and Free disk space and inode counts for the
-  disk partition to wich the supplied directory belongs, or else of the
+  disk partition to which the supplied directory belongs, or else of the
   current directory if none is supplied.
 
 - **ds_paths_info_dsid_list_compact.sh**
@@ -1772,7 +1875,7 @@ IMPORTANT CONFIGURATION FILES:
   ```
 
   Given (typically) an input directory of CMIP output files for a specific
-  variable, this routing creates the manifiest (aka "mapfile") required by
+  variable, this routine creates the manifest (aka "mapfile") required by
   esgpublish.
 
   positional arguments:
@@ -1813,7 +1916,7 @@ IMPORTANT CONFIGURATION FILES:
   year of data will be processed, and the E3SM dataset status files are
   not updated. In WORK mode, all years given in the dataset_spec are
   applied, and the E3SM dataset status files are updated, and the cmorized
-  results are moved to i`[STAGING_DATA]` (the warehouse).
+  results are moved to `[STAGING_DATA]` (the warehouse).
 
   INPUT_DSIDS must be a listfile or CMIP dataset_ids for which CMIP
   generation is desired.
@@ -1827,7 +1930,10 @@ IMPORTANT CONFIGURATION FILES:
   Note: The runtime environment must include the following items:
 
   ```
-    1.  (suggestion) Use "conda create env -n <name> -f (gitrepo)datasm/conda-env/prod.yaml"
+    1.  cd to the local datasm git repository and issue
+
+            "conda env create -n <name> -f conda-env/prod.yaml"
+
         to create the runtime environment.
 
     2.  pip install datasm (ensures that datasm.utils are available along with configs)
@@ -1842,7 +1948,7 @@ IMPORTANT CONFIGURATION FILES:
 
     4.  [optional] pip install e3sm_to_cmip (if using a locally modified version)
 
-    5.  The NCO tools "ncclimo" and "ncremap" must exist in the environment.
+    5.  The NCO tools "ncclimo", "ncks", and "ncremap" must exist in the environment.
   ```
 
   Note: The configuration and operation of dsm_generate_CMIP6.py is
@@ -1853,7 +1959,7 @@ IMPORTANT CONFIGURATION FILES:
 - **dsm_manage_CMIP6_production.py**
 
   This utility, whose parameters nearly match those of
-  "dsm_generate_CMIP.py", will additionally attempt to employ zstash (and
+  "dsm_generate_CMIP6.py", will additionally attempt to employ zstash (and
   `[ARCHIVE_MANAGEMENT]/Archive_Map`) to extract necessary native data
   from local zstash archives to [STAGING_DATA] (aka the "warehouse"), in
   preparation for use by the CMIP generation process. Moreover, if no such
@@ -1861,7 +1967,7 @@ IMPORTANT CONFIGURATION FILES:
   its case_name, that name will be sought as a key in
   `[ARCHIVE_MANAGEMENT]/NERSC_Archive_Map`, and an attempt to launch a
   Globus transfer process (via "zstash check") will be conducted. If
-  successful, the afore-mentioned zstash extract to warehouse of
+  successful, the aforementioned zstash extract to warehouse of
   appropriate native data will be conducted, and finally the command-line
   for dsm_generate_CMIP6.py will be issued, passing down all other given
   command-line parameters.
@@ -1883,7 +1989,7 @@ IMPORTANT CONFIGURATION FILES:
   each of the cmorizing, extraction, and transfer operations must wait
   upon each other to complete, before any other processing can continue.
   Far better and simpler to turn these into ticket-controlled service
-  processes that can be set via "look-ahead" to run asychrounously, and
+  processes that can be set via "look-ahead" to run asychronously, and
   results polled as needed.  The ticket-management code would be common
   to both the extract and transfer operations, and each process (and
   this parent, dsm_manage_CMIP6_production.py) become easier to maintain.
@@ -1901,13 +2007,13 @@ IMPORTANT CONFIGURATION FILES:
 
   Accepts a standard form of the dataset_spec (aka "expanded") and will
   take each dataset specification "tree", isolate the
-  "case_extensions" branch (where the resolution-specific dataset reams
+  "case_extensions" branch (where the resolution-specific dataset realms
   and frequencies are specified), and collect these to create a
   consolidated unique "CASE_EXTENSIONS" tree, reducing each dataset_tree
   to its global parameters plus a "Case_Extension_ID" in place of the
   original extensions. This makes it much easier to edit the branches
-  (reduced form about 60 to 12) and easier to compare and contrast the
-  major dataset definitions, and news ones, etc.
+  (reduced from about 60 to 12 as of v3 models) and easier to compare
+  and contrast the major dataset definitions, and news ones, etc.
 
   See "dsspec_expand.py" for the opposite transform.
 
@@ -1986,7 +2092,7 @@ IMPORTANT CONFIGURATION FILES:
   the files of the generated CMIP dataset.
 
   NOTE that the utility `metadata_version.py` is called by the CMIP generator
-  upon a copy made of the user metadata file to fore a "version" value that
+  upon a copy made of the user metadata file to force a "version" value that
   will avoid the "cmorizing over midnight" problem.
 
 - **metadata_version.py**
@@ -2038,7 +2144,7 @@ IMPORTANT CONFIGURATION FILES:
 
   Default operation is "retraction" if DELETE is not specified.
   All versions are retracted or deleted on all known datanodes.
-  Any status file under [STAGING_STATUS] is updated.o
+  Any status file under [STAGING_STATUS] is updated.
 
   NOTE:  This function has NOT been tested since ESGF federalized its
   indexing circa Jan 2026. Consult esgcet/esgunpublish if issues arise.
@@ -2078,7 +2184,7 @@ IMPORTANT CONFIGURATION FILES:
 
   Outputs a line `"ERROR: <tarfile_name> <reason>"` for any tar file where
   the system `file` command does not return text containing the string
-  "POSIC tar archive".
+  "POSIX tar archive".
 
 - **tell_years_dsid.py**
 
@@ -2217,12 +2323,12 @@ with one-off issues become routine, they can be absorbed into the datasm reposit
 Until then, one would want to capture the latest scripts and directory layouts
 "as is", so to be able to pick up where one left off at a new location.
 
-The directory `[STAGING]/Relocation` is the home of the DataSM (DSM) Relocation System.
-it is deployed from the local github repository folder "datasm/datasm/Relocation".
+The directory `[DSM_STAGING]/Relocation` is the home of the DataSM (DSM) Relocation System.
+It is deployed from the local github repository folder "datasm/datasm/Relocation".
 
 In terms of routine operation, it holds:
 
-1.  The "hidden" .dsm_root_paths file and .dsm_get_root_paths.sh script
+1.  The "hidden" .dsm_root_paths file and .dsm_get_root_path.sh script
     that enables all DSM system tools to find one another, configs, etc.
 
 2.  The tools specific to defining, collecting, migrating and deploying
@@ -2279,7 +2385,7 @@ This demands a multi-step process of manifest generation and packaging.
 
 3.  A "Collector.sh" script that reads and interprets the local_manifest to
     collect those items to the flat Relocation_Package directory.  This latter
-    directory is what is tarred up to be the relocatatable system content.
+    directory is what is tarred up to be the relocatable system content.
 
     Product:    DataSM_Relocation_Package      (directory)
     Product:    DataSM_Relocation_Package.tar  (tar file)
@@ -2388,7 +2494,7 @@ Briefly, the major steps of new site deployment consist of
 
 2.  Obtain and update the "Root Paths" file
 
-`    RELOC/DSM_STAGING/Relocation/.dsm_root_paths`
+`    RELOC/DSM/STAGING/Relocation/.dsm_root_paths`
 
 to reflect the path changes needed to operate in the new location filesystem.
 
@@ -2401,7 +2507,7 @@ directories named in the .dsm_root_paths file, as well as edit the resulting
 `[STAGING]/Relocation/.dsm_root_paths` path into the corresponding script
 `[STAGING]/Relocation/.dsm_get_root_path.sh`.
 
-Upon completion, it wil prompt you to edit your ".bashrc" file to add
+Upon completion, it will prompt you to edit your ".bashrc" file to add
 
 `    export DSM_GETPATH=$new_dsm_stp/Relocation/.dsm_get_root_path.sh`
 
@@ -2423,8 +2529,8 @@ and see that all of the newly-defined RootPath locations appear.
 
 ```
     cd datasm
-    conda env create -n <suitable_dsm_name> -f conda-env/prod.yaml
-    activate <suitable_dsm_name>
+    conda env create -n <env_name> -f conda-env/prod.yaml
+    activate <env_name>
     pip install .
 ```
 
@@ -2440,15 +2546,9 @@ same activated conda environment with
 
 
 
-
-
-
 Independently, the deployed elements can be copied to the DataSM repo by
 
     Gitstore_UserOp_Elements.sh
-
-
-
 
 
 
