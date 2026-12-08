@@ -834,7 +834,7 @@ are responsible for maintaining:
 
 ## The CMIP6 Metadata Files
 
-Also referred to as the "User Metadata" files, the information from these files
+Also referred to as the "user metadata" files, the information from these files
 is embedded into the generated CMIP6 dataset files as part of the e3sm_to_cmip 
 "CMORizing" process.  The metadata files are installed in
 
@@ -1698,7 +1698,7 @@ IMPORTANT CONFIGURATION FILES:
 
   Individual volumes are by ModelVersion/Experiment.
 
--   **case_id_for_e3sm_dsid.sh**
+- **case_id_for_e3sm_dsid.sh**
 
     Usage
 
@@ -1818,6 +1818,17 @@ IMPORTANT CONFIGURATION FILES:
   These are employed by `"dsm_generate_CMIP6.py"` to configure parameters
   for processing a given CMIP dataset_id.
 
+- **df_free.py**
+
+  Usage
+
+  ```
+      python df_free.py [directory]
+  ```
+
+  Returns the free disk space, in TB, of the supplied directory (or the
+  current directory if no directory is supplied.)
+
 - **df_util.py**
 
   Usage
@@ -1829,6 +1840,16 @@ IMPORTANT CONFIGURATION FILES:
   Returns the Total, Used, and Free disk space and inode counts for the
   disk partition to which the supplied directory belongs, or else of the
   current directory if none is supplied.
+
+- **ds_paths_info_compact.sh**
+
+  For reference, see `ds_paths_info.sh`.  This routine will augment the
+  WH_PATH or PB_PATH paths found, with parenthetical information on the
+  number of files found for each version.  For example:
+
+  ```
+      WH_PATH: <dataset_path>: (<version> <filecount>) [(<version> <filecount>) ...]
+  ```
 
 - **ds_paths_info_dsid_list_compact.sh**
 
@@ -1956,6 +1977,19 @@ IMPORTANT CONFIGURATION FILES:
   itself launched when conducting the operations outlined in the section
   "DSM Operations: Managing the Production of CMIP datasets".
 
+- **dsm_generate_mapfiles.sh**
+
+  Given a file containing a list of dataset_ids, this script will locate the
+  warehouse files corresponding to each dataset, and generate the ESGF-compliant
+  "mapfile" (checksum manifest) required by the esgpublish utility. It does so
+  by calling the tool `create_checksum_manifest_for_dsid.sh`, and the
+  resulting mapfile will be stored under the dataset version's parent
+  directory, as the hidden file `.mapfile-<ds_version>.map`.  
+
+  This utility also manages the update of each dataset's status file,
+  `[STAGING_STATUS]/<dataset_id>.status`, indicating PASS or FAIL regarding
+  the mapfile generation.
+
 - **dsm_manage_CMIP6_production.py**
 
   This utility, whose parameters nearly match those of
@@ -2069,6 +2103,25 @@ IMPORTANT CONFIGURATION FILES:
   corresponding E3SM variable (or CSV list of variables) required in the
   calculation of the CMIP6 variable. The output is obtained by running and
   parsing "e3sm_to_cmip --info". Only works for non-MPAS vars.
+
+- **get_file_metadata_version.py**
+
+  Given a directory path to E3SM `.nc` datafiles, this routine will locate
+  the first file found in that directory and pull its version information
+  from the file metadata, returned as
+
+  `    v<version_date>`  (version_date is YYYYMMDD format)
+
+  If not found, `NONE` is returned.
+
+- **is_in_year_range.sh**
+
+  Given an E3SM output datafile (containing "YYYY-MM-DD" date information
+  in the name), and a begin_year and end_year in `YYYY` format:
+
+  `    is_in_year_range.sh <datafile> <begin_year> <end_year>`
+
+  will return `1` if the file is in range, else will return `0`.
 
 - **latest_data_location_by_dsid.sh**
 
