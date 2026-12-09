@@ -11,9 +11,14 @@ from datetime import datetime, timezone
 helptext = '''
     Usage:  archive_path_mapper -a al_listfile [-s sdepfile]
 
-    The archive_path_mapper accepts a file containing one or more Archive_Locator specification line, and
+    The archive_path_mapper accepts a file containing one or more Archive_Locator specification lines.
+    These lines have the same format as the local Archive_Map, except that the 4th field (match-patt)
+    may be empty. THe required fields are
 
-    See: "[ARCHIVE_MANAGEMENT]/Archive_Locator" for archive selection specification lines.
+        Campaign,dataset_id,zstash_archive_path
+
+    Since many dataset_ids (in the Archive_Map) belong to the same archive, using the Archive_Map as
+    input, only select fields from the dataset_id are retained, and duplicates removed.
 
     By default, the archive(s) will be plied against every file-pattern listed in the pattern file
         [ARCHIVE_MANAGEMENT]/Standard_Datatype_Extraction_Patterns
@@ -84,16 +89,37 @@ def sort_file_in_place(afile):
         for line in lines:
             outF.write(f"{line}\n")
 
+# specline =  Campaign,DatasetID,ArchPath,[CorePatt]
+# DatasetID = Project.ModelVersion.Experiment.Resolution.Realm.Grid.OutputType.Freq.Ensemble
 def get_al_spec(specline):
     archvals = specline.split(',')
-    aspec = {}
-    aspec['campa'] = archvals[0]
-    aspec['model'] = archvals[1]
-    aspec['exper'] = archvals[2]
-    aspec['resol'] = archvals[3]
-    aspec['ensem'] = archvals[4]
-    aspec['apath'] = archvals[5]
-    return aspec
+    dsidvals = archvals[1].split('.')
+    specline = f"{archvals[0]},{dsidvals[1]},{dsidvals[2]},{dsidvals[3]},{dsidvals[8]},{archvals[2]}"
+    return specline
+
+# Pre-Process ALL AL lines, reduce to unique entries
+def discover_archive_locations(al_content):
+    al_linelist = [ al_line for al_line in al_content if al_line[:-1] ]
+    tmp_list = []
+    for al_line in al_linelist:
+        specline = get_al_spec(al_line)
+        tmp_list.append(specline)
+    tmp_list = list( set( tmp_list ) )
+    tmp_list.sort()
+    for al_out in tmp_list:
+        print(f"{al_out}")
+    archive_locations = []
+    for specline in tmp_list:
+        vals = specline.split(',')
+        aspec = {}
+        aspec['campa'] = vals[0]
+        aspec['model'] = vals[1]
+        aspec['exper'] = vals[2]
+        aspec['resol'] = vals[3]
+        aspec['ensem'] = vals[4]
+        aspec['apath'] = vals[5]
+        archive_locations.append(aspec)
+    return archive_locations
 
 # specline = Realm.Grid.Freq,OutType,CorePatt,Campaigns
 def get_sdep_spec(specline):
@@ -147,18 +173,20 @@ def main():
     # process each archive location
 
     with open(AL_Listfile) as f:
-        al_contents = f.read().split('\n')
+        al_content = f.read().split('\n')
+
+    archive_locations = discover_archive_locations(al_content)
+
+    sys.exit(0)
 
     with open(the_SDEP) as f:
         sdep_contents = f.read().split('\n')
 
     ALE = 0
 
-    al_linelist = [ al_line for al_line in al_contents if al_line[:-1] ]
-    for al_line in al_linelist:
-        print(f'Processing Archive Locator Entry: {al_line}')
-        al_spec = get_al_spec(al_line)
-        arch_path = al_spec['apath']
+    for arch_loc in al_linelist:
+        print(f'Processing Archive Locator Entry: {arch_loc}')
+        arch_path = arch_loc['apath']
         if arch_path == 'NAV':
             continue
         

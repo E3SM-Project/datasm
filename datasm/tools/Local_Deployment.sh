@@ -12,7 +12,7 @@ cp ../resources/derivatives.conf $resource/derivatives.conf
 cp ../resources/Archive_Map_headers $arch_man/Archive_Map_headers
 cp ../resources/NERSC_Archive_Map $arch_man/NERSC_Archive_Map
 cp ../resources/Standard_Datatype_Extraction_Patterns $arch_man/Standard_Datatype_Extraction_Patterns
-cp ../resources/Archive_Locator $arch_man/Archive_Locator
+cp ../resources/NERSC_Archive_Locator $arch_man/NERSC_Archive_Locator
 cp ../resources/Archive_Map_Template ../resources/Archive_Map
 sed -i "s|ARCHIVE_STORAGE|$arch_storage|g" ../resources/Archive_Map
 for aline in `cat ../resources/Archive_Map`; do

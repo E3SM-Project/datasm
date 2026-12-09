@@ -15,8 +15,8 @@ echo "derivatives.conf:"
 diff ../resources/derivatives.conf $resource/derivatives.conf
 
 echo "======================================================================================================"
-echo "Archive_Locator:"
-diff ../resources/Archive_Locator $arch_man/Archive_Locator
+echo "NERSC_Archive_Locator:"
+diff ../resources/NERSC_Archive_Locator $arch_man/NERSC_Archive_Locator
 
 echo "======================================================================================================"
 echo "Archive_Map:"
