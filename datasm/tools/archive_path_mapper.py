@@ -50,10 +50,10 @@ arch_path = ''
 x_pattern = ''
 
 
-def ts():
+def tstag():
     return 'TS_' + datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
 
-out_log = f"{thePWD}/runlog-{ts()}"
+out_log = f"{thePWD}/runlog-{tstag()}"
 
 def logmsg(msg):
     ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
@@ -99,7 +99,7 @@ def get_al_spec(specline):
 
 # Pre-Process ALL AL lines, reduce to unique entries
 def discover_archive_locations(al_content):
-    al_linelist = [ al_line for al_line in al_content if al_line[:-1] ]
+    al_linelist = [ al_line for al_line in al_content if al_line.strip() ]
     tmp_list = []
     for al_line in al_linelist:
         specline = get_al_spec(al_line)
@@ -119,6 +119,7 @@ def discover_archive_locations(al_content):
         aspec['ensem'] = vals[4]
         aspec['apath'] = vals[5]
         archive_locations.append(aspec)
+    # return list of aspec dictionaries
     return archive_locations
 
 # specline = Realm.Grid.Freq,OutType,CorePatt,Campaigns
@@ -177,27 +178,26 @@ def main():
 
     archive_locations = discover_archive_locations(al_content)
 
-    sys.exit(0)
-
     with open(the_SDEP) as f:
         sdep_contents = f.read().split('\n')
 
+    sdep_list = [ sdep_line for sdep_line in sdep_contents if sdep_line.split() ]
+
     ALE = 0
 
-    for arch_loc in al_linelist:
-        print(f'Processing Archive Locator Entry: {arch_loc}')
-        arch_path = arch_loc['apath']
+    for al_spec in archive_locations:
+        print(f'Processing Archive Locator Entry: {al_spec}')
+        arch_path = al_spec['apath']
         if arch_path == 'NAV':
             continue
         
         # create SDEP (standard dataset extraction patterns) subset specific to this Campaign
-        sdep_list = [ sdep_line for sdep_line in sdep_contents if sdep_line[:-1] ]
         sdep_selected = []      # a list of dictionaries
         for sdep_line in sdep_list:
             sdep_spec = get_sdep_spec(sdep_line)
             if sdep_spec['spatt'] == 'ignore':
                 continue
-            if al_spec['campa'] not in sdep_spec['clist']:      # al_list campaign MUST be in sdep campaign list
+            if al_spec['campa'] not in sdep_spec['clist']:      # al_spec campaign MUST be in sdep campaign list
                 continue
             logmsg(f"DBG: appending SDEP spec: {sdep_spec}")
             sdep_selected.append(sdep_spec)
@@ -235,12 +235,10 @@ def main():
 
             try:
                 proc = Popen(cmd, stdout=PIPE, stderr=PIPE)
-                try:
-                    proc_out, proc_err = proc.communicate()
-                except:
-                    pass
-            except:
-                pass
+                proc_out, proc_err = proc.communicate()
+            except (OSError, ValueError) as e:
+                logmsg(f"ERROR: failed to run zstash: {e}")
+                continue
             if not proc.returncode == 0:
                 logmsg(f"ERROR: zstash returned exitcode {proc.returncode}")
                 # sys.exit(proc.returncode)
@@ -261,7 +259,7 @@ def main():
             f.write(proc_out)
             sort_file_in_place(outpath)
 
-        os.chdir(WorkDir)
+    os.chdir(WorkDir)
 
     # stage 2 first_last collection
 
@@ -277,7 +275,7 @@ def main():
         qualified = []
         with open(thepath) as f:
             for aline in f:
-                if any( aline.startswith(_) for _ in dq ):      # Grrr.  "startswith" acts like "contains"!!!
+                if any( aline.startswith(_) for _ in dq ):
                     # print(f"APM_DEBUG: disqual: {aline}")
                     continue
                 # print(f"APM_DEBUG: qual: {aline}")
