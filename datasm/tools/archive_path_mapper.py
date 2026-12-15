@@ -7,6 +7,7 @@ from subprocess import Popen, PIPE, check_output
 from datasm.util import get_dsm_paths
 import time
 from datetime import datetime, timezone
+from packaging.version import Version, InvalidVersion
 
 helptext = '''
     Usage:  archive_path_mapper -a al_listfile [-s sdepfile]
@@ -132,7 +133,9 @@ def get_sdep_spec(specline):
     aspec['clist'] = sdepvals[3].split(' ')
     return aspec
 
+# when seeking model-output file matches across multiple directories, path with these prefixes are disqualified
 disqual = [ 'rest/', 'post/', 'test', 'init', 'run/try', 'run/bench', 'old/run', 'pp/remap', 'a-prime', 'lnd_rerun', 'atm/ncdiff', 'archive/rest', 'fullD', 'photic']
+# when seeking restart (rst) file matches across multiple directories, path with these prefixes are disqualified
 disqual_rst = [ 'post/', 'test', 'run/try', 'run/bench', 'old/run', 'pp/remap', 'a-prime', 'lnd_rerun', 'atm/ncdiff', 'fullD', 'photic']
 
 def recover_filename_elements(filename):
@@ -159,10 +162,12 @@ def main():
 
     assess_args()
 
-    zstashversion = check_output(['zstash', 'version']).decode('utf-8').strip()
-    # print(f'zstash version: {zstashversion}')
+    version = check_output(['zstash', 'version']).decode('utf-8').strip()
+    # print(f'zstash version: {version}')
+    zstashversion = Version(version)
+    minversion = Version("0.4.1")
 
-    if zstashversion < "0.4.1":
+    if zstashversion < minversion:
         logmsg(f"ERROR: ABORTING:  zstash version [{zstashversion}] is not 0.4.1 or greater, or is unavailable")
         sys.exit(1)
 
@@ -255,8 +260,8 @@ def main():
                 continue
 
             outpath = os.path.join(pathsFound,outfile)
-            f = open(outpath,"w")
-            f.write(proc_out)
+            with open(outpath,"w") as f:
+                f.write(proc_out)
             sort_file_in_place(outpath)
 
     os.chdir(WorkDir)
