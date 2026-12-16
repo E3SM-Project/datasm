@@ -74,13 +74,8 @@ def assess_args():
 
 
 # -----------------------------------------------------------
-# A Simple Utility
+# Simple Utilities
 # -----------------------------------------------------------
-
-def tss():
-    # timestamp in epoch seconds
-    return int(datetime.now().timestamp())
-
 
 def first_regular_file(directory):
     """Return the first regular file in the specified directory or None."""
@@ -529,6 +524,9 @@ def process_dsids(dsids: list, pargs: argparse.Namespace):
         #
 
         cmdflags = ["-7", "--dfl_lvl=1", "--no_cll_msr", "--no_stdin"]
+        if the_var_type in ["atm_day", "atm_3hr"]:
+            cmdflags.extend(["--clm_md=hfs"])
+
         cmd_1 = cmd_1b = cmd_2 = []
         if the_var_type == "atm_mon_2d": 
             cmd_1 = ["ncclimo", "-P", "eam", "-j", "1", f"--map={map_file}", f"--start={year_start}", f"--end={year_final}", f"--ypf={ypf}", "--split", f"--caseid={caseid}", "-o", f"{native_out}", "-O", f"{rgr_dir}", "-v", f"{nat_vars}", "-i", f"{native_data}"]
@@ -543,12 +541,10 @@ def process_dsids(dsids: list, pargs: argparse.Namespace):
             cmd_1b = ["ncks", "--rgr", "xtr_mth=mss_val", f"--vrt_fl={vrt_remap_plev19}", f"""{rgr_dir_vert}/f"{{afile}}" """, f"""{rgr_dir}/f"{{afile}}" """]
             cmd_2 = ["e3sm_to_cmip", "--on-var-failure", "fail", "-v", f"{dsd['cmip6var']}", "--freq", f"{freq}", "-s", "-u", f"{metadata_file}", "-t", f"{cmor_tables}", "-o", f"{result_dir}", "-i", f"{rgr_dir}"]
         elif the_var_type == "atm_day": 
-            cmdflags.extend(["--clm_md=hfs"])
             cmd_1 = ["ncclimo", "-P", "eam", "-j", "1", f"--map={map_file}", f"--start={year_start}", f"--end={year_final}", f"--ypf={ypf}", "--split", f"--caseid={caseid}", "-o", f"{native_out}", "-O", f"{rgr_dir}", "-v", f"{nat_vars}", "-i", f"{native_data}"]
             cmd_1.extend(cmdflags)
             cmd_2 = ["e3sm_to_cmip", "--on-var-failure", "fail", "-v", f"{dsd['cmip6var']}", "--freq", f"{freq}", "-s", "-u", f"{metadata_file}", "-t", f"{cmor_tables}", "-o", f"{result_dir}", "-i", f"{rgr_dir}"]
         elif the_var_type == "atm_3hr": 
-            cmdflags.extend(["--clm_md=hfs"])
             cmd_1 = ["ncclimo", "-P", "eam", "-j", "1", f"--map={map_file}", f"--start={year_start}", f"--end={year_final}", f"--ypf={ypf}", "--split", f"--caseid={caseid}", "-o", f"{native_out}", "-O", f"{rgr_dir}", "-v", f"{nat_vars}", "-i", f"{native_data}"]
             cmd_1.extend(cmdflags)
             cmd_2 = ["e3sm_to_cmip", "--on-var-failure", "fail", "-v", f"{dsd['cmip6var']}", "--freq", f"{freq}", "-s", "-u", f"{metadata_file}", "-t", f"{cmor_tables}", "-o", f"{result_dir}", "-i", f"{rgr_dir}"]
@@ -688,6 +684,8 @@ for segspec in segment_specs:
     segpath  = segspec['segpath']
     if 'extpath' in segspec:
         extpath  = segspec['extpath']
+    else:
+        extpath  = "/dev/null"
 
     if the_var_type in ["atm_mon_2d", "atm_day", "atm_3hr"]:
         cmd_1 = ["ncclimo", "-P", "eam", "-j", "1", f"--map={map_file}", f"--start={{start_yr}}", f"--end={{final_yr}}", f"--ypf={{opt_ypd}}", "--split", f"--caseid={caseid}", "-o", f"{{extpath}}", "-O", f"{rgr_dir}", "-v", f"{nat_vars}", "-i", f"{{segpath}}"]
@@ -865,8 +863,6 @@ if run_mode == "WORK":
     ts = f"{{get_UTC_TS()}}"
     fappend(status_file, f"COMM:{{ts}}:POSTPROCESS:DSM_Generate_CMIP6:E2C:Pass")
     fappend(status_file, f"STAT:{{ts}}:POSTPROCESS:DSM_Generate_CMIP6:Pass")
-
-sys.exit(0)
 """
         fappend(escript, f"{DynaCode_5_srun_e2c}")
         log_message("info", "wrote DynaCode_5_srun_e2c")

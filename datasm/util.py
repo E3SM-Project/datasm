@@ -100,33 +100,51 @@ def not_running(process_name):
 # srun_stat is a dictionary that must contain at least "job_name" as an attribute
 # it will set "job_id", "status" and "elapse" if possible
 
+def resolve_srun_job_id(job_name, launch_time, retries=6, delay=5):
+    """Find the job id of the srun launched under job_name at/after launch_time (YYYY-MM-DDTHH:MM:SS)."""
+    user = os.environ.get("USER", "")
+    for _ in range(retries):
+        cmd = ['squeue', '-h', '--name', job_name, '-o', '%i']
+        if user:
+            cmd.extend(['-u', user])
+        ids = subprocess.run(cmd, capture_output=True, text=True).stdout.split()
+        if not ids:   # may already be finished
+            cmd = ['sacct', '-X', '-n', '-P', '--name', job_name, '-S', launch_time, '--format=jobid']
+            ids = subprocess.run(cmd, capture_output=True, text=True).stdout.split()
+        if ids:
+            return ids[-1]
+        time.sleep(delay)
+    return None
+
+
 def get_srun_status(srun_stat):
     job_name = srun_stat['job_name']
-    # log_message("info", f"DEBUG: dsm util: srun_status gets job_name {job_name}")
-    cmd = ['sacct', f'--name={job_name}',  '-P', '--delimiter=,', '--format=jobid,state,elapsedraw']
-    # log_message("info", f"DEBUG_UTIL: dsm util: srun_status issues {cmd}")
+    if srun_stat.get('job_id', "UNKNOWN") == "UNKNOWN":
+        job_id = resolve_srun_job_id(job_name, srun_stat.get('launch_time', '1970-01-01T00:00:00'), retries=1, delay=0)
+        if not job_id:
+            log_message("info", f"get_srun_status(): No job id yet for job {job_name}")
+            return False
+        srun_stat['job_id'] = job_id
+    job_id = srun_stat['job_id']
+    cmd = ['sacct', '-X', '-n', '-j', job_id, '-P', '--delimiter=,', '--format=jobid,state,elapsedraw']
     cmd_result = subprocess.run(cmd, capture_output=True, text=True)
     if cmd_result.returncode != 0:
-        log_message("info", f"ERROR: get_srun_status() FAIL to obtain sacct info for job {job_name}")
+        log_message("info", f"ERROR: get_srun_status() FAIL to obtain sacct info for job {job_name} ({job_id})")
         log_message("info", f"STDERR: {cmd_result.stderr}")
         return False
-    linelist = cmd_result.stdout.rsplit('\n',1)
-    lastline = cmd_result.stdout.strip().splitlines()[-1]
-    if not lastline:
-        log_message("info", f"get_srun_status(): No sacct record found for job {job_name}")
+    lines = cmd_result.stdout.strip().splitlines()
+    if not lines:
+        log_message("info", f"get_srun_status(): No sacct record found for job {job_name} ({job_id})")
         return False
-    # log_message("info", f"DEBUG_UTIL: dsm util: srun_status returned {lastline}")
-    statlist = lastline.split(',')
-    srun_stat['job_id'] = statlist[0]
-    srun_stat['status'] = statlist[1]
+    statlist = lines[-1].split(',')
+    srun_stat['status'] = statlist[1].split()[0]  # e.g. 'CANCELLED by 123'
     srun_stat['elapse'] = statlist[2]
     if "CANCELLED" in srun_stat['status']:
         srun_stat['status'] = "CANCELLED"
     if "FAILED" in srun_stat['status']:
         job_id = srun_stat['job_id']
-        cmd = ['sacct', '-j', f'{job_id}', '--format=ExitCode,Reason']
+        cmd = ['sacct', '-X', '-n', '-j', f'{job_id}', '--format=ExitCode,Reason']
         cmd_result = subprocess.run(cmd, capture_output=True, text=True)
-        linelist = cmd_result.stdout.rsplit('\n',1)
         lastline = cmd_result.stdout.strip().splitlines()[-1]
         srun_stat['reason'] = f"ExitCode={lastline}"
         
@@ -135,6 +153,8 @@ def get_srun_status(srun_stat):
 
 def force_srun_scancel(srun_stat):
     job_id = srun_stat['job_id']
+    if job_id == "UNKNOWN":
+        return
     cmd = ['scancel', f"{job_id}"]
     cmd_result = subprocess.run(cmd, capture_output=True, text=True)
     
@@ -177,21 +197,27 @@ def slurm_srun_manager(seg_list: list, minw: int, maxw: int):
         srun_stat['status'] = "UNKNOWN"
         srun_stat['reason'] = "UNKNOWN"
         srun_stat['start_sec'] = tss()
+        srun_stat['launch_time'] = time.strftime('%Y-%m-%dT%H:%M:%S')
         srun_stat['elapse'] = 0
 
         seg_cmd = ["srun", "--exclusive", "-t", f"{slurm_timeout}", "--job-name", f"{job_name}"]
         seg_cmd.extend(seg_spec['seg_cmd'])
         # log_message("info", f"DEBUG: seg_cmd = {seg_cmd}")
         # log_message("info", f"Launching segment job: {segname} ({ypf} years): cmd={seg_cmd}")
-        process = subprocess.Popen(
-            seg_cmd,
-            shell=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE
-        )
+        # Child writes directly to a per-segment log file: no pipe to fill, no reader needed.
+        logfile = seg_spec.get('logfile', f"{job_name}.srun.log")
+        srun_stat['logfile'] = logfile
+        with open(logfile, "w") as logfh:
+            process = subprocess.Popen(
+                seg_cmd,
+                shell=False,
+                stdin=subprocess.DEVNULL,
+                stdout=logfh,
+                stderr=subprocess.STDOUT
+            )  # child holds its own dup of the fd; parent may close immediately
         srun_stat['process'] = process
         runstat_records.append(srun_stat)
-        time.sleep(5)
+        srun_stat['job_id'] = resolve_srun_job_id(job_name, srun_stat['launch_time']) or "UNKNOWN"
         if not get_srun_status(srun_stat):
             log_message("info", f"FAIL to obtain initial srun_status for job_name {job_name}")
             continue
@@ -431,7 +457,10 @@ def slurm_dirs_prep(dirspec: dict):
             yearlist.append(yr_start_str)
         # cross your fingers
         yearlist.sort()
-        opt_ypd = int(yearlist[1]) - int(yearlist[0])
+        if len(yearlist) == 1:
+            opt_ypd = 1
+        else:
+            opt_ypd = int(yearlist[1]) - int(yearlist[0])
         final_year = int(yearlist[-1])
  
         for afile in src_files:
